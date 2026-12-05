@@ -19,14 +19,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24' # Обновили до 24
+          node-version: '24' # Актуальная версия, чтобы не было warning-ов
 
       - name: Install StatiCrypt
         run: npm install -g staticrypt
 
       - name: Encrypt HTML
-        # Если файл staticrypt.json лежит в корне, он подхватится автоматически
-        run: staticrypt source/index.html -p "${{ secrets.STATICRYPT_PASSWORD }}" -o dist/index.html
+        # Команда mkdir -p dist создаст папку, если её нет
+        # Флаг -c указывает, что нужно создать конфиг, если его нет (но у нас есть .staticrypt.json)
+        run: |
+          mkdir -p dist
+          staticrypt source/index.html -p "${{ secrets.STATICRYPT_PASSWORD }}" -o dist/index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
