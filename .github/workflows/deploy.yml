@@ -19,93 +19,98 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20' # Используем стабильную LTS версию
+          node-version: '20'
 
       - name: Install Dependencies
         run: npm install crypto-js
 
-      - name: Encrypt File using Node.js
+      - name: Build and Encrypt
         env:
-          PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
+          STATICRYPT_PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
         run: |
           mkdir -p dist
-          node -e "
-            const fs = require('fs');
-            const CryptoJS = require('crypto-js');
-            
-            const password = process.env.PASSWORD;
-            if (!password) {
-              console.error('ОШИБКА: Пароль не задан');
-              process.exit(1);
-            }
+          
+          # Создаем JS-скрипт для шифрования на лету
+          cat << 'EOF' > encrypt.js
+          const fs = require('fs');
+          const CryptoJS = require('crypto-js');
 
-            try {
-              const html = fs.readFileSync('source/index.html', 'utf8');
-              const encrypted = CryptoJS.AES.encrypt(html, password).toString();
-              
-              // Простая HTML-обертка для ввода пароля
-              const result = \`<!DOCTYPE html>
-<html>
-<head>
-<meta charset='UTF-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Protected Page</title>
-<style>
-  body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #fdf2f6; }
-  .box { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; max-width: 350px; width: 100%; }
-  input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
-  button { width: 100%; padding: 10px; background: #e91e63; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
-  #content { display: none; }
-  #error { color: red; font-size: 14px; margin-top: 10px; display: none; }
-</style>
-</head>
-<body>
-<div class='box' id='login'>
-  <h2>Вход</h2>
-  <p>Введите пароль для доступа к приложению</p>
-  <input type='password' id='pass' placeholder='Пароль'>
-  <button onclick='decrypt()'>Войти</button>
-  <div id='error'>Неверный пароль</div>
-</div>
-<div id='content'></div>
+          const password = process.env.STATICRYPT_PASSWORD;
+          if (!password) {
+            console.error('ОШИБКА: Пароль не задан');
+            process.exit(1);
+          }
 
-<script src='https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js'></script>
-<script>
-  const encryptedData = '\${encrypted}';
-  function decrypt() {
-    const pass = document.getElementById('pass').value;
-    try {
-      const bytes = CryptoJS.AES.decrypt(encryptedData, pass);
-      const decrypted = bytes.toString(CryptoJS.enc.Utf8);
-      if (!decrypted) throw new Error('Wrong password');
-      
-      document.getElementById('login').style.display = 'none';
-      const content = document.getElementById('content');
-      content.style.display = 'block';
-      content.innerHTML = decrypted;
-      
-      // Перезапускаем скрипты внутри расшифрованного HTML
-      const scripts = content.getElementsByTagName('script');
-      for (let i = 0; i < scripts.length; i++) {
-        eval(scripts[i].innerText);
-      }
-    } catch (e) {
-      document.getElementById('error').style.display = 'block';
-    }
-  }
-  document.getElementById('pass').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') decrypt();
-  });
-</script>
-</body>
-</html>\`;
-              fs.writeFileSync('dist/index.html', result);
-              console.log('Файл успешно зашифрован и создан в dist/index.html');
-            } catch (e) {
-              console.error('Ошибка при шифровании:', e);
-              process.exit(1);
+          try {
+            const html = fs.readFileSync('source/index.html', 'utf8');
+            const encrypted = CryptoJS.AES.encrypt(html, password).toString();
+
+            const result = `<!DOCTYPE html>
+          <html>
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Protected Page</title>
+          <style>
+            body { font-family: -apple-system, system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #fdf2f6; }
+            .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; max-width: 350px; width: 90%; }
+            h2 { margin-top: 0; color: #333; }
+            input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+            button { width: 100%; padding: 12px; background: #e91e63; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; }
+            button:hover { background: #d81b60; }
+            #error { color: #c62828; font-size: 14px; margin-top: 10px; display: none; }
+            #content { display: none; }
+          </style>
+          </head>
+          <body>
+          <div class="box" id="login">
+            <h2>🎂 Вход</h2>
+            <p style="color:#666; font-size:14px">Введите пароль для доступа</p>
+            <input type="password" id="pass" placeholder="Пароль">
+            <button onclick="decrypt()">Войти</button>
+            <div id="error">Неверный пароль</div>
+          </div>
+          <div id="content"></div>
+
+          <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+          <script>
+            const encryptedData = '${encrypted}';
+            function decrypt() {
+              const pass = document.getElementById('pass').value;
+              try {
+                const bytes = CryptoJS.AES.decrypt(encryptedData, pass);
+                const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+                if (!decrypted) throw new Error('Wrong password');
+                
+                document.getElementById('login').style.display = 'none';
+                const content = document.getElementById('content');
+                content.style.display = 'block';
+                content.innerHTML = decrypted;
+                
+                const scripts = content.getElementsByTagName('script');
+                for (let i = 0; i < scripts.length; i++) {
+                  eval(scripts[i].innerText);
+                }
+              } catch (e) {
+                document.getElementById('error').style.display = 'block';
+              }
             }
-          "
+            document.getElementById('pass').addEventListener('keypress', (e) => {
+              if (e.key === 'Enter') decrypt();
+            });
+          </script>
+          </body>
+          </html>`;
+
+            fs.writeFileSync('dist/index.html', result);
+            console.log('✅ Файл успешно зашифрован и создан в dist/index.html');
+          } catch (e) {
+            console.error('❌ Ошибка:', e);
+            process.exit(1);
+          }
+          EOF
+          
+          node encrypt.js
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
