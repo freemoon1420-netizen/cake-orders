@@ -11,7 +11,6 @@
 <style>
   :root {
     --primary: #e91e63;
-    --primary-dark: #c2185b;
     --bg: #fdf2f6;
     --card-bg: #ffffff;
     --text: #222222;
@@ -57,13 +56,34 @@
   .search input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-bg); font-size: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
   .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1); }
 
-  /* По умолчанию (для мобилок) — 3 колонки */
-  .toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px; }
-  .toolbar button { padding: 12px 6px; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); border: none; cursor: pointer; transition: transform 0.1s; }
+  /* Сетка кнопок */
+  .toolbar { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr 1fr; 
+    gap: 8px; 
+    padding: 12px 16px; 
+  }
+  .toolbar button { 
+    padding: 12px 6px; 
+    font-size: 0.85rem; 
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; 
+    border-radius: 12px; 
+    box-shadow: 0 1px 3px rgba(0,0,0,.05); 
+    border: none; cursor: pointer; transition: transform 0.1s; 
+  }
   .toolbar button:active { transform: scale(0.95); }
   .toolbar button span { font-size: 1.2rem; line-height: 1; }
   
-  .toolbar button.main-action { grid-column: span 3; background: var(--primary); color: white; flex-direction: row; padding: 14px; font-weight: 600; font-size: 1rem; }
+  /* Кнопка "Новый заказ" на всю ширину */
+  .toolbar button.main-action { 
+    grid-column: 1 / -1; 
+    background: var(--primary); 
+    color: white; 
+    flex-direction: row; 
+    padding: 14px; 
+    font-weight: 600; 
+    font-size: 1rem; 
+  }
   .toolbar button.main-action span { font-size: 1.1rem; margin-right: 6px; }
   
   .toolbar button.sec { background: var(--card-bg); color: var(--primary); border: 1px solid var(--border); }
@@ -77,9 +97,7 @@
     padding: 16px; 
     box-shadow: 0 2px 8px rgba(0,0,0,.06); 
     border: 1px solid rgba(0,0,0,.03);
-    transition: transform 0.2s;
   }
-  .card:active { transform: scale(0.98); }
   
   .card h3 { margin: 0 0 10px 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; line-height: 1.3; }
   .row { margin: 6px 0; font-size: 0.92rem; color: var(--text-muted); line-height: 1.4; display: flex; align-items: flex-start; gap: 6px; }
@@ -92,31 +110,16 @@
   .s-done { background: #9e9e9e; }
   .s-cancel { background: #c62828; }
 
-  .actions { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 8px; margin-top: 14px; }
-  .actions button { padding: 10px; font-size: 0.85rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; }
-  .actions button:active { opacity: 0.7; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .actions button { padding: 10px; font-size: 0.85rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; flex: 1; }
   .actions button.sec { background: #f0f0f0; color: var(--text); }
-  .actions button.danger { background: #ffebee; color: #c62828; }
+  .actions button.danger { background: #ffebee; color: #c62828; flex: 0 0 44px; }
 
-  /* ----- Пустой экран ----- */
-  .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .empty-icon { font-size: 48px; opacity: 0.5; }
-
-  /* ----- Модальные окна (Диалоги) ----- */
-  dialog { 
-    border: none; 
-    border-radius: 20px; 
-    padding: 0; 
-    width: calc(100% - 32px); 
-    max-width: 500px; 
-    max-height: 90vh; 
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    margin: auto;
-  }
+  /* ----- Модальные окна ----- */
+  dialog { border: none; border-radius: 20px; padding: 0; width: calc(100% - 32px); max-width: 500px; max-height: 90vh; box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin: auto; }
   dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
-  
   .dlg-body { padding: 24px; overflow-y: auto; max-height: calc(90vh - 40px); }
-  .dlg-body h2 { margin: 0 0 16px 0; font-size: 1.25rem; color: var(--text); }
+  .dlg-body h2 { margin: 0 0 16px 0; font-size: 1.25rem; }
   
   label { display: block; margin: 14px 0 6px 0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
   input, textarea, select { width: 100%; padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 1rem; font-family: inherit; background: #fafafa; color: var(--text); transition: all 0.2s; }
@@ -124,32 +127,21 @@
   textarea { resize: vertical; min-height: 80px; }
 
   .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
-  .modal-actions button { flex: 1; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 600; border: none; cursor: pointer; transition: transform 0.1s; }
-  .modal-actions button:active { transform: scale(0.97); }
+  .modal-actions button { flex: 1; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 600; border: none; cursor: pointer; }
   .modal-actions button.sec { background: #f0f0f0; color: var(--text); }
   .modal-actions button.primary { background: var(--primary); color: #fff; }
 
   .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
   .hint a { color: var(--primary); text-decoration: none; }
 
-  /* ----- Тост (Уведомление) ----- */
-  .toast { 
-    position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap;
-  }
+  .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ----- Адаптив для ПК и планшетов ----- */
+  /* ----- Адаптив для ПК ----- */
   @media (min-width: 600px) {
-    body { 
-      max-width: 600px; 
-      margin: 0 auto; 
-      border-left: 1px solid var(--border); 
-      border-right: 1px solid var(--border); 
-      min-height: 100vh; 
-      box-shadow: 0 0 20px rgba(0,0,0,0.05);
-    }
-    .toolbar { grid-template-columns: repeat(4, 1fr); }
-    .toolbar button.main-action { grid-column: span 4; }
+    body { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+    .toolbar { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    .toolbar button.main-action { grid-column: 1 / -1; }
   }
 </style>
 </head>
@@ -266,9 +258,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ============================================================
-   IndexedDB (локальное хранилище + сохранение настроек)
-   ============================================================ */
 const DB_NAME = 'cakes_db', STORE = 'orders', META_STORE = 'meta';
 let db, cache = [], editId = null;
 
@@ -293,9 +282,6 @@ function getMeta(key) { return new Promise(r => { const q = tx(META_STORE).get(k
 function setMeta(key, value) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').put({ key, value }); q.onsuccess = () => r(); }); }
 function delMeta(key) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').delete(key); q.onsuccess = () => r(); }); }
 
-/* ============================================================
-   Утилиты
-   ============================================================ */
 const STATUS_LABEL = { new:'Новый', progress:'В работе', ready:'Готов', done:'Доставлен', cancel:'Отменён' };
 const STATUS_CLASS = { new:'s-new', progress:'s-progress', ready:'s-ready', done:'s-done', cancel:'s-cancel' };
 
@@ -316,9 +302,6 @@ function defaultDateTime() {
   return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 
-/* ============================================================
-   Синхронизация через GitHub Gist
-   ============================================================ */
 const GIST_FILENAME = 'cakes-data.json';
 const SYNC_DEBOUNCE_MS = 2000;
 const SYNC_POLL_MS = 30000;
@@ -334,7 +317,6 @@ let globalToken = '';
 async function loadSettings() {
   globalGistId = localStorage.getItem('cakes_gist_id') || await getMeta('cakes_gist_id') || '';
   globalToken = localStorage.getItem('cakes_gh_token') || await getMeta('cakes_gh_token') || '';
-  
   if (globalGistId) localStorage.setItem('cakes_gist_id', globalGistId);
   if (globalToken) localStorage.setItem('cakes_gh_token', globalToken);
 }
@@ -349,7 +331,7 @@ function setSyncState(s, text) {
     off: '⚪ не настроено',
     syncing: '⏳ синхронизация…',
     ok: '✅ синхронизировано',
-    error: '⚠️ ошибка синхронизации'
+    error: '⚠️ ошибка'
   }[s] || '—');
 }
 
@@ -359,18 +341,10 @@ async function gistFetch(url, opts = {}) {
   if (!globalToken) throw new Error('нет токена');
   const res = await fetch(url, {
     ...opts,
-    headers: {
-      'Authorization': 'Bearer ' + globalToken,
-      'Accept': 'application/vnd.github+json',
-      ...(opts.headers || {})
-    },
+    headers: { 'Authorization': 'Bearer ' + globalToken, 'Accept': 'application/vnd.github+json', ...(opts.headers || {}) },
     cache: 'no-store'
   });
-  if (!res.ok) {
-    let msg = res.status + ' ' + res.statusText;
-    try { const j = await res.json(); if (j.message) msg = j.message; } catch(_) {}
-    throw new Error(msg);
-  }
+  if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
   return res.json();
 }
 
@@ -390,9 +364,7 @@ async function gistPush(orders) {
   await gistFetch(gistUrl(), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      files: { [GIST_FILENAME]: { content: JSON.stringify(orders, null, 2) } }
-    })
+    body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(orders, null, 2) } } })
   });
 }
 
@@ -425,10 +397,7 @@ async function syncOnce({ pushAfter = true } = {}) {
         if (localMap.has(o.id)) { await del(o.id); localChanged = true; }
       } else {
         const l = localMap.get(o.id);
-        if (!l || JSON.stringify(l) !== JSON.stringify(o)) {
-          await put(o);
-          localChanged = true;
-        }
+        if (!l || JSON.stringify(l) !== JSON.stringify(o)) { await put(o); localChanged = true; }
       }
     }
     
@@ -442,13 +411,9 @@ async function syncOnce({ pushAfter = true } = {}) {
     const cloudStr = JSON.stringify([...cloudRaw].sort((a,b)=>a.id.localeCompare(b.id)));
     const mergedStr = JSON.stringify([...mergedRaw].sort((a,b)=>a.id.localeCompare(b.id)));
     
-    if (pushAfter && cloudStr !== mergedStr) {
-      await gistPush(mergedRaw);
-    }
-
+    if (pushAfter && cloudStr !== mergedStr) await gistPush(mergedRaw);
     setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
   } catch (e) {
-    console.error('sync error:', e);
     setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
   } finally {
     syncing = false;
@@ -468,7 +433,6 @@ function schedulePush() {
     try {
       const cloudRaw = await gistPull();
       const localRaw = await getAll();
-      
       const map = new Map();
       for (const o of cloudRaw) map.set(o.id, o);
       for (const o of localRaw) {
@@ -479,27 +443,19 @@ function schedulePush() {
         else if (lu === cu && o.deleted && !existing.deleted) map.set(o.id, o);
       }
       const mergedRaw = [...map.values()];
-      
       await gistPush(mergedRaw);
-      
       const localMap = new Map(localRaw.map(o => [o.id, o]));
       let localChanged = false;
       for (const o of mergedRaw) {
-        if (o.deleted) {
-          if (localMap.has(o.id)) { await del(o.id); localChanged = true; }
-        } else {
+        if (o.deleted) { if (localMap.has(o.id)) { await del(o.id); localChanged = true; } }
+        else {
           const l = localMap.get(o.id);
-          if (!l || JSON.stringify(l) !== JSON.stringify(o)) {
-            await put(o);
-            localChanged = true;
-          }
+          if (!l || JSON.stringify(l) !== JSON.stringify(o)) { await put(o); localChanged = true; }
         }
       }
       if (localChanged) await refresh();
-      
       setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
     } catch (e) {
-      console.error('push error:', e);
       setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
     } finally {
       syncing = false;
@@ -511,9 +467,7 @@ function schedulePush() {
 function startPolling() {
   clearInterval(pollTimer);
   if (!isSyncConfigured()) return;
-  pollTimer = setInterval(() => {
-    if (!syncing) syncOnce();
-  }, SYNC_POLL_MS);
+  pollTimer = setInterval(() => { if (!syncing) syncOnce(); }, SYNC_POLL_MS);
 }
 
 async function manualSync() {
@@ -522,9 +476,6 @@ async function manualSync() {
   toast('Синхронизация: ' + (syncState === 'ok' ? 'успешно' : 'ошибка'));
 }
 
-/* ============================================================
-   Настройки
-   ============================================================ */
 function openSettings() {
   document.getElementById('sGist').value = globalGistId;
   document.getElementById('sToken').value = globalToken;
@@ -537,15 +488,9 @@ async function saveSettings() {
   const gist = document.getElementById('sGist').value.trim();
   const token = document.getElementById('sToken').value.trim();
   if (!gist || !token) { toast('Заполните оба поля'); return; }
-  
-  globalGistId = gist;
-  globalToken = token;
-  
-  localStorage.setItem('cakes_gist_id', gist);
-  localStorage.setItem('cakes_gh_token', token);
-  await setMeta('cakes_gist_id', gist);
-  await setMeta('cakes_gh_token', token);
-  
+  globalGistId = gist; globalToken = token;
+  localStorage.setItem('cakes_gist_id', gist); localStorage.setItem('cakes_gh_token', token);
+  await setMeta('cakes_gist_id', gist); await setMeta('cakes_gh_token', token);
   closeSettings();
   setSyncState('syncing');
   await syncOnce();
@@ -555,31 +500,17 @@ async function saveSettings() {
 
 async function disconnectSync() {
   if (!confirm('Отключить синхронизацию? Данные останутся локально.')) return;
-  globalGistId = '';
-  globalToken = '';
-  
-  localStorage.removeItem('cakes_gist_id');
-  localStorage.removeItem('cakes_gh_token');
-  await delMeta('cakes_gist_id');
-  await delMeta('cakes_gh_token');
-  
-  clearInterval(pollTimer);
-  clearTimeout(pushTimer);
+  globalGistId = ''; globalToken = '';
+  localStorage.removeItem('cakes_gist_id'); localStorage.removeItem('cakes_gh_token');
+  await delMeta('cakes_gist_id'); await delMeta('cakes_gh_token');
+  clearInterval(pollTimer); clearTimeout(pushTimer);
   setSyncState('off');
   closeSettings();
   toast('Синхронизация отключена');
 }
 
-/* ============================================================
-   Инструкция для уведомлений
-   ============================================================ */
-function openNotificationHelp() {
-  document.getElementById('notifyDlg').showModal();
-}
+function openNotificationHelp() { document.getElementById('notifyDlg').showModal(); }
 
-/* ============================================================
-   Рендер списка
-   ============================================================ */
 function render() {
   const activeCache = cache.filter(o => !o.deleted);
   const q = document.getElementById('search').value.toLowerCase().trim();
@@ -594,10 +525,8 @@ function render() {
 
   if (q) {
     items = items.filter(o =>
-      (o.name||'').toLowerCase().includes(q) ||
-      (o.address||'').toLowerCase().includes(q) ||
-      (o.filling||'').toLowerCase().includes(q) ||
-      (o.phone||'').toLowerCase().includes(q)
+      (o.name||'').toLowerCase().includes(q) || (o.address||'').toLowerCase().includes(q) ||
+      (o.filling||'').toLowerCase().includes(q) || (o.phone||'').toLowerCase().includes(q)
     );
   }
 
@@ -629,9 +558,6 @@ function render() {
   `).join('');
 }
 
-/* ============================================================
-   Форма заказа
-   ============================================================ */
 function openForm(id) {
   editId = id || null;
   document.getElementById('dlgTitle').textContent = id ? 'Редактирование' : 'Новый заказ';
@@ -670,9 +596,6 @@ document.getElementById('form').addEventListener('submit', async e => {
   toast(editId ? 'Обновлено' : 'Заказ добавлен');
 });
 
-/* ============================================================
-   Действия с заказом
-   ============================================================ */
 async function cycleStatus(id) {
   const seq = ['new','progress','ready','done'];
   const o = cache.find(x => x.id === id);
@@ -699,9 +622,6 @@ async function removeOrder(id) {
   toast('Удалён');
 }
 
-/* ============================================================
-   Экспорт/Импорт
-   ============================================================ */
 function exportData() {
   const activeData = cache.filter(o => !o.deleted);
   if (!activeData.length) return toast('Нет данных');
@@ -737,9 +657,6 @@ function importData(e) {
   r.readAsText(f);
 }
 
-/* ============================================================
-   Запуск
-   ============================================================ */
 async function refresh() { cache = await getAll(); render(); }
 
 (async () => {
@@ -757,17 +674,10 @@ async function refresh() { cache = await getAll(); render(); }
     setSyncState('off');
   }
 
-  window.addEventListener('online', () => {
-    if (isSyncConfigured()) { toast('Сеть восстановлена'); syncOnce(); }
-  });
-  window.addEventListener('offline', () => {
-    if (isSyncConfigured()) setSyncState('error', '📴 оффлайн');
-  });
-
+  window.addEventListener('online', () => { if (isSyncConfigured()) { toast('Сеть восстановлена'); syncOnce(); } });
+  window.addEventListener('offline', () => { if (isSyncConfigured()) setSyncState('error', '📴 оффлайн'); });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && isSyncConfigured()) {
-      syncOnce();
-    }
+    if (document.visibilityState === 'visible' && isSyncConfigured()) syncOnce();
   });
 })();
 </script>
