@@ -16,9 +16,7 @@
   .hrow { display: flex; justify-content: space-between; align-items: center; }
   h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
   .sync-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.2); cursor: pointer; }
-  .sync-badge.ok { background: #4caf50; }
-  .sync-badge.warn { background: #ff9800; }
-  .sync-badge.err { background: #f44336; }
+  .sync-badge.ok { background: #4caf50; } .sync-badge.warn { background: #ff9800; } .sync-badge.err { background: #f44336; }
   .badge-count { background: rgba(255,255,255,.3); padding: 2px 8px; border-radius: 12px; }
 
   .search { padding: 12px 16px 0 16px; }
@@ -54,7 +52,7 @@
   .modal-actions button.sec { background: #f0f0f0; }
   .modal-actions button.primary { background: var(--primary); color: #fff; }
 
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; opacity: 0; transition: 0.3s; pointer-events: none; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 100; }
   .toast.show { opacity: 1; }
   .empty { text-align: center; color: var(--muted); padding: 40px; }
 </style>
@@ -74,7 +72,7 @@
   <button class="main" onclick="app.openForm()">➕ Новый заказ</button>
   <button class="sec" onclick="app.manualSync()">🔄<br>Синхр.</button>
   <button class="sec" onclick="app.exportData()">📤<br>Экспорт</button>
-  <button class="sec" onclick="app.openNotificationHelp()">🔔<br>Уведомл.</button>
+  <button class="sec" onclick="app.enableNotifications()" id="btnNotify">🔔<br>Включить</button>
 </div>
 
 <div id="list"></div>
@@ -114,29 +112,11 @@
   </div>
 </dialog>
 
-<dialog id="notifyDlg">
-  <div class="dlg-body">
-    <h2>🔔 Уведомления</h2>
-    <p>Настройте напоминания через приложение <b>«Команды»</b> на iPhone:</p>
-    <ol style="font-size:0.9rem; line-height:1.6; padding-left:20px;">
-      <li>Откройте «Команды» → вкладка «Автоматизация».</li>
-      <li>Нажмите «+» → «Время дня».</li>
-      <li>Выберите время (например, 9:00).</li>
-      <li>Добавьте действие «Показать уведомление».</li>
-      <li>Отключите «Спрашивать перед запуском».</li>
-    </ol>
-    <div class="modal-actions">
-      <button type="button" class="primary" onclick="document.getElementById('notifyDlg').close()">Понятно</button>
-    </div>
-  </div>
-</dialog>
-
 <div class="toast" id="toast"></div>
 
 <script>
 window.app = {};
 
-// Утилиты
 app.toast = (msg) => {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
@@ -144,9 +124,8 @@ app.toast = (msg) => {
 };
 app.esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// База данных
 let db, cache = [], editId = null;
-const DB_NAME = 'cakes_db_v3', STORE = 'orders', META_STORE = 'meta'; // v3 для сброса старого кэша
+const DB_NAME = 'cakes_db_v3', STORE = 'orders', META_STORE = 'meta';
 
 app.openDB = () => new Promise((res, rej) => {
   const r = indexedDB.open(DB_NAME, 1);
@@ -165,8 +144,7 @@ app.del = (id) => new Promise(r => { const q = app.tx(STORE, 'readwrite').delete
 app.getMeta = (key) => new Promise(r => { const q = app.tx(META_STORE).get(key); q.onsuccess = () => r(q.result ? q.result.value : null); });
 app.setMeta = (key, val) => new Promise(r => { const q = app.tx(META_STORE, 'readwrite').put({key, value: val}); q.onsuccess = () => r(); });
 
-// Синхронизация
-let syncState = 'off', globalGistId = '', globalToken = '', syncing = false, pendingPush = false, pushTimer = null;
+let syncState = 'off', globalGistId = '', globalToken = '', syncing = false, pushTimer = null;
 
 app.setSyncState = (s, text) => {
   syncState = s;
@@ -235,12 +213,11 @@ app.syncOnce = async () => {
 
 app.schedulePush = () => {
   if (!globalGistId || !globalToken) return;
-  if (syncing) { pendingPush = true; return; }
+  if (syncing) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => { app.syncOnce(); }, 2000);
 };
 
-// Интерфейс
 app.manualSync = async () => {
   if (!globalGistId || !globalToken) { app.openSettings(); return; }
   await app.syncOnce();
@@ -327,9 +304,72 @@ app.exportData = () => {
   app.toast('Файл сохранён');
 };
 
-app.openNotificationHelp = () => document.getElementById('notifyDlg').showModal();
+// --- УВЕДОМЛЕНИЯ ---
+app.enableNotifications = async () => {
+  if (!('Notification' in window)) {
+    return app.toast('Ваш браузер не поддерживает уведомления');
+  }
 
-// Рендер
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+  if (isIOS && !isStandalone) {
+    return alert('На iPhone сначала добавьте приложение на экран "Домой" (кнопка Поделиться -> На экран "Домой"), затем откройте его с иконки и нажмите кнопку снова.');
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    return app.toast('Разрешение на уведомления отклонено');
+  }
+
+  app.registerServiceWorker();
+  document.getElementById('btnNotify').innerHTML = '✅<br>Вкл.';
+  localStorage.setItem('cakes_notify', 'true');
+  app.toast('Уведомления включены!');
+};
+
+app.registerServiceWorker = () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(() => {
+      console.log('SW зарегистрирован');
+    }).catch(err => {
+      console.error('SW ошибка:', err);
+    });
+  }
+};
+
+// Проверка заказов для отправки уведомлений
+app.checkUpcomingOrders = async () => {
+  if (localStorage.getItem('cakes_notify') !== 'true') return;
+  if (Notification.permission !== 'granted') return;
+
+  const now = new Date();
+  const orders = await app.getAll();
+  
+  for (const o of orders) {
+    if (o.deleted || ['done', 'cancel'].includes(o.status)) continue;
+    
+    const deliveryTime = new Date(o.delivery);
+    const diffMs = deliveryTime - now;
+    const diffMins = diffMs / 1000 / 60;
+
+    // Если до доставки осталось от 0 до 60 минут и уведомление еще не показано
+    if (diffMins > 0 && diffMins <= 60) {
+      const notifyKey = `notified_${o.id}_${o.delivery}`;
+      if (!localStorage.getItem(notifyKey)) {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({
+            type: 'SHOW_NOTIFICATION',
+            title: `🎂 Заказ через ${Math.round(diffMins)} мин!`,
+            body: `${o.name} - ${o.address || 'Самовывоз'}`
+          });
+        }
+        localStorage.setItem(notifyKey, 'true');
+      }
+    }
+  }
+};
+
 const STATUS_LABEL = { new:'Новый', progress:'В работе', ready:'Готов', done:'Доставлен', cancel:'Отменён' };
 app.refresh = async () => {
   cache = await app.getAll();
@@ -354,15 +394,11 @@ app.refresh = async () => {
   `).join('') : '<div class="empty">Заказов нет</div>';
 };
 
-// Запуск
 (async () => {
   await app.openDB();
   
-  // Восстанавливаем настройки синхронизации
   globalGistId = localStorage.getItem('cakes_gist_id') || await app.getMeta('cakes_gist_id') || '';
   globalToken = localStorage.getItem('cakes_gh_token') || await app.getMeta('cakes_gh_token') || '';
-  
-  // Если нашли в базе, дублируем в localStorage для надежности
   if (globalGistId) localStorage.setItem('cakes_gist_id', globalGistId);
   if (globalToken) localStorage.setItem('cakes_gh_token', globalToken);
 
@@ -371,6 +407,15 @@ app.refresh = async () => {
     app.setSyncState('warn');
     app.syncOnce();
   }
+
+  // Настройка Service Worker и проверка уведомлений
+  if (localStorage.getItem('cakes_notify') === 'true') {
+    app.registerServiceWorker();
+    document.getElementById('btnNotify').innerHTML = '✅<br>Вкл.';
+  }
+
+  // Проверяем заказы каждую минуту
+  setInterval(app.checkUpcomingOrders, 60000);
   
   document.getElementById('search').addEventListener('input', app.refresh);
   setInterval(() => { if (globalGistId && globalToken && !syncing) app.syncOnce(); }, 30000);
