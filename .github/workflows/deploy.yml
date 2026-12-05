@@ -19,17 +19,28 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24' # Актуальная версия, чтобы не было warning-ов
+          node-version: '24'
 
       - name: Install StatiCrypt
         run: npm install -g staticrypt
 
       - name: Encrypt HTML
-        # Команда mkdir -p dist создаст папку, если её нет
-        # Флаг -c указывает, что нужно создать конфиг, если его нет (но у нас есть .staticrypt.json)
+        # Добавил проверку: если пароль пустой, шаг упадет с ошибкой
         run: |
+          if [ -z "${{ secrets.STATICRYPT_PASSWORD }}" ]; then
+            echo "ОШИБКА: Секрет STATICRYPT_PASSWORD не задан!"
+            exit 1
+          fi
           mkdir -p dist
           staticrypt source/index.html -p "${{ secrets.STATICRYPT_PASSWORD }}" -o dist/index.html
+          
+          # Проверяем, создался ли файл
+          if [ ! -f "dist/index.html" ]; then
+            echo "ОШИБКА: Файл dist/index.html не был создан!"
+            exit 1
+          fi
+          echo "Файл успешно создан. Размер:"
+          ls -lh dist/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
