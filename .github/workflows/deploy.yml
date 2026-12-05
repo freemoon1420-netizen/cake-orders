@@ -2,7 +2,7 @@ name: Build and Deploy Encrypted Site
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # Позволяет запускать вручную
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,13 +19,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24' # Обновили до 24
 
       - name: Install StatiCrypt
         run: npm install -g staticrypt
 
       - name: Encrypt HTML
-        # Пароль берется из секретов репозитория, а не из кода!
+        # Если файл staticrypt.json лежит в корне, он подхватится автоматически
         run: staticrypt source/index.html -p "${{ secrets.STATICRYPT_PASSWORD }}" -o dist/index.html
 
       - name: Upload artifact
