@@ -30,43 +30,47 @@ jobs:
         run: |
           mkdir -p dist
           
-          # Создаем JS-скрипт для шифрования на лету
           cat << 'EOF' > encrypt.js
           const fs = require('fs');
           const CryptoJS = require('crypto-js');
 
           const password = process.env.STATICRYPT_PASSWORD;
-          if (!password) {
-            console.error('ОШИБКА: Пароль не задан');
-            process.exit(1);
-          }
+          if (!password) { console.error('Пароль не задан'); process.exit(1); }
 
           try {
             const html = fs.readFileSync('source/index.html', 'utf8');
             const encrypted = CryptoJS.AES.encrypt(html, password).toString();
+            const hash = CryptoJS.SHA256(password).toString(); // Хеш для запоминания
 
             const result = `<!DOCTYPE html>
           <html>
           <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Protected Page</title>
+          <title>Вход</title>
           <style>
             body { font-family: -apple-system, system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #fdf2f6; }
             .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; max-width: 350px; width: 90%; }
             h2 { margin-top: 0; color: #333; }
-            input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+            input[type="password"] { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+            .remember { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 15px; font-size: 14px; color: #555; cursor: pointer; }
+            .remember input { width: 16px; height: 16px; margin: 0; }
             button { width: 100%; padding: 12px; background: #e91e63; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; }
-            button:hover { background: #d81b60; }
             #error { color: #c62828; font-size: 14px; margin-top: 10px; display: none; }
-            #content { display: none; }
+            #content { display: none; width: 100%; height: 100%; }
           </style>
           </head>
           <body>
           <div class="box" id="login">
             <h2>🎂 Вход</h2>
-            <p style="color:#666; font-size:14px">Введите пароль для доступа</p>
-            <input type="password" id="pass" placeholder="Пароль">
+            <p style="color:#666; font-size:14px; margin-bottom: 20px;">Введите пароль</p>
+            
+            <input type="password" id="pass" placeholder="Пароль" autofocus>
+            
+            <label class="remember">
+              <input type="checkbox" id="remember"> Запомнить меня
+            </label>
+            
             <button onclick="decrypt()">Войти</button>
             <div id="error">Неверный пароль</div>
           </div>
@@ -75,35 +79,54 @@ jobs:
           <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
           <script>
             const encryptedData = '${encrypted}';
-            function decrypt() {
-              const pass = document.getElementById('pass').value;
+            const passwordHash = '${hash}';
+            const STORAGE_KEY = 'cakes_auth_pass';
+
+            function decrypt(passToTry, save = false) {
+              const pass = passToTry || document.getElementById('pass').value;
               try {
                 const bytes = CryptoJS.AES.decrypt(encryptedData, pass);
                 const decrypted = bytes.toString(CryptoJS.enc.Utf8);
                 if (!decrypted) throw new Error('Wrong password');
                 
+                if (!passToTry) {
+                  if (document.getElementById('remember').checked) {
+                    localStorage.setItem(STORAGE_KEY, pass); // Сохраняем сам пароль (в целях удобства)
+                  } else {
+                    localStorage.removeItem(STORAGE_KEY);
+                  }
+                }
+
                 document.getElementById('login').style.display = 'none';
                 const content = document.getElementById('content');
                 content.style.display = 'block';
                 content.innerHTML = decrypted;
                 
                 const scripts = content.getElementsByTagName('script');
-                for (let i = 0; i < scripts.length; i++) {
-                  eval(scripts[i].innerText);
-                }
+                for (let i = 0; i < scripts.length; i++) { eval(scripts[i].innerText); }
               } catch (e) {
-                document.getElementById('error').style.display = 'block';
+                if (!passToTry) document.getElementById('error').style.display = 'block';
+                else localStorage.removeItem(STORAGE_KEY); // Если сохраненный не подошел
               }
             }
+
+            // Автовход при загрузке
+            window.addEventListener('DOMContentLoaded', () => {
+              const saved = localStorage.getItem(STORAGE_KEY);
+              if (saved) {
+                decrypt(saved, false); // Пытаемся войти с сохраненным паролем
+              }
+            });
+            
+            // Вход по Enter
             document.getElementById('pass').addEventListener('keypress', (e) => {
               if (e.key === 'Enter') decrypt();
             });
           </script>
           </body>
           </html>`;
-
             fs.writeFileSync('dist/index.html', result);
-            console.log('✅ Файл успешно зашифрован и создан в dist/index.html');
+            console.log('✅ Файл собран');
           } catch (e) {
             console.error('❌ Ошибка:', e);
             process.exit(1);
