@@ -32,6 +32,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* ----- Шапка ----- */
   header { 
     background: var(--primary); 
     color: #fff; 
@@ -51,17 +52,23 @@
   .sync-badge.off { background: rgba(255,255,255,.2); }
   .badge-count { background: rgba(255,255,255,.3); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
 
+  /* ----- Панель управления ----- */
   .search { padding: 12px 16px 0 16px; }
   .search input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-bg); font-size: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
   .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1); }
 
-  .toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 16px; }
+  /* По умолчанию (для мобилок) — 3 колонки */
+  .toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px; }
   .toolbar button { padding: 12px 6px; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); border: none; cursor: pointer; transition: transform 0.1s; }
   .toolbar button:active { transform: scale(0.95); }
   .toolbar button span { font-size: 1.2rem; line-height: 1; }
-  .toolbar button.main-action { grid-column: span 2; background: var(--primary); color: white; }
+  
+  .toolbar button.main-action { grid-column: span 3; background: var(--primary); color: white; flex-direction: row; padding: 14px; font-weight: 600; font-size: 1rem; }
+  .toolbar button.main-action span { font-size: 1.1rem; margin-right: 6px; }
+  
   .toolbar button.sec { background: var(--card-bg); color: var(--primary); border: 1px solid var(--border); }
 
+  /* ----- Карточки ----- */
   #list { padding: 4px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   
   .card { 
@@ -91,12 +98,20 @@
   .actions button.sec { background: #f0f0f0; color: var(--text); }
   .actions button.danger { background: #ffebee; color: #c62828; }
 
+  /* ----- Пустой экран ----- */
   .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .empty-icon { font-size: 48px; opacity: 0.5; }
 
+  /* ----- Модальные окна (Диалоги) ----- */
   dialog { 
-    border: none; border-radius: 20px; padding: 0; width: calc(100% - 32px); max-width: 500px; max-height: 90vh; 
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin: auto;
+    border: none; 
+    border-radius: 20px; 
+    padding: 0; 
+    width: calc(100% - 32px); 
+    max-width: 500px; 
+    max-height: 90vh; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    margin: auto;
   }
   dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
   
@@ -117,13 +132,24 @@
   .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
   .hint a { color: var(--primary); text-decoration: none; }
 
-  .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap; }
+  /* ----- Тост (Уведомление) ----- */
+  .toast { 
+    position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap;
+  }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* ----- Адаптив для ПК и планшетов ----- */
   @media (min-width: 600px) {
-    body { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; }
-    .toolbar { grid-template-columns: repeat(5, 1fr); }
-    .toolbar button.main-action { grid-column: span 2; }
+    body { 
+      max-width: 600px; 
+      margin: 0 auto; 
+      border-left: 1px solid var(--border); 
+      border-right: 1px solid var(--border); 
+      min-height: 100vh; 
+      box-shadow: 0 0 20px rgba(0,0,0,0.05);
+    }
+    .toolbar { grid-template-columns: repeat(4, 1fr); }
+    .toolbar button.main-action { grid-column: span 4; }
   }
 </style>
 </head>
@@ -191,7 +217,7 @@
   </div>
 </dialog>
 
-<!-- ======= Окно настроек ======= -->
+<!-- ======= Настройки ======= -->
 <dialog id="settingsDlg">
   <div class="dlg-body">
     <h2>⚙️ Настройки</h2>
@@ -215,7 +241,7 @@
   </div>
 </dialog>
 
-<!-- ======= Окно с инструкцией для уведомлений ======= -->
+<!-- ======= Уведомления ======= -->
 <dialog id="notifyDlg">
   <div class="dlg-body">
     <h2>🔔 Уведомления на iPhone</h2>
