@@ -4,58 +4,127 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e91e63">
 <title>Заказы тортов</title>
 <link rel="manifest" href='data:application/manifest+json,{"name":"Заказы тортов","short_name":"Торты","start_url":".","display":"standalone","background_color":"%23fff","theme_color":"%23e91e63"}'>
 <style>
+  :root {
+    --primary: #e91e63;
+    --primary-dark: #c2185b;
+    --bg: #fdf2f6;
+    --card-bg: #ffffff;
+    --text: #222222;
+    --text-muted: #666666;
+    --border: #e0e0e0;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; font-family: -apple-system, system-ui, sans-serif; background:#fdf2f6; color:#222; padding-bottom:80px; }
-  header { background:#e91e63; color:#fff; padding:16px; position:sticky; top:0; z-index:10; box-shadow:0 2px 8px rgba(0,0,0,.15); }
-  .hrow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  header h1 { margin:0; font-size:1.15rem; }
-  .sync-badge { font-size:.72rem; padding:4px 10px; border-radius:20px; background:rgba(255,255,255,.22); white-space:nowrap; }
-  .sync-badge.ok { background:rgba(76,175,80,.9); }
-  .sync-badge.warn { background:rgba(255,152,0,.9); }
-  .sync-badge.err { background:rgba(198,40,40,.9); }
-  .sync-badge.off { background:rgba(158,158,158,.9); }
-  .toolbar { display:flex; gap:8px; padding:12px; flex-wrap:wrap; }
-  .toolbar button { flex:1; min-width:90px; }
-  button { border:none; border-radius:10px; padding:12px 14px; font-size:1rem; background:#e91e63; color:#fff; cursor:pointer; font-weight:600; }
-  button.sec { background:#fff; color:#e91e63; border:1.5px solid #e91e63; }
-  button.danger { background:#c62828; }
-  button:disabled { opacity:.5; }
-  button:active { transform:scale(.97); }
-  .card { background:#fff; border-radius:14px; padding:14px; margin:10px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
-  .card h3 { margin:0 0 8px; font-size:1.05rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .row { margin:6px 0; font-size:.92rem; color:#444; }
-  .row b { color:#222; }
-  .status { display:inline-block; padding:4px 10px; border-radius:20px; font-size:.78rem; font-weight:700; color:#fff; white-space:nowrap; }
-  .s-new { background:#ff9800; }
-  .s-progress { background:#2196f3; }
-  .s-ready { background:#4caf50; }
-  .s-done { background:#9e9e9e; }
-  .s-cancel { background:#c62828; }
-  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-  .actions button { padding:8px 12px; font-size:.85rem; flex:1; min-width:80px; }
-  dialog { border:none; border-radius:16px; padding:0; width:92%; max-width:480px; max-height:90vh; }
-  dialog::backdrop { background:rgba(0,0,0,.5); }
-  .dlg-body { padding:18px; overflow-y:auto; max-height:85vh; }
-  .dlg-body h2 { margin:0 0 14px; font-size:1.15rem; }
-  label { display:block; margin:10px 0 4px; font-size:.88rem; font-weight:600; color:#555; }
-  input, textarea, select { width:100%; padding:11px; border:1.5px solid #ddd; border-radius:10px; font-size:1rem; font-family:inherit; background:#fafafa; }
-  input:focus, textarea:focus, select:focus { outline:none; border-color:#e91e63; background:#fff; }
-  textarea { resize:vertical; min-height:70px; }
-  .empty { text-align:center; color:#999; padding:40px 20px; }
-  .search { padding:0 12px; }
-  .search input { background:#fff; }
-  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:10px 18px; border-radius:24px; font-size:.9rem; opacity:0; transition:opacity .3s; pointer-events:none; z-index:100; max-width:90%; text-align:center; }
-  .toast.show { opacity:1; }
-  .badge-count { background:rgba(255,255,255,.25); padding:2px 8px; border-radius:12px; font-size:.8rem; margin-left:8px; }
-  .hint { font-size:.78rem; color:#888; margin-top:6px; line-height:1.4; }
-  .settings-sec { border-top:1px solid #eee; margin-top:16px; padding-top:14px; }
-  .settings-sec h3 { margin:0 0 10px; font-size:.95rem; color:#e91e63; }
-  .btn-row { display:flex; gap:8px; margin-top:14px; }
-  .btn-row button { flex:1; }
+
+  body { 
+    margin: 0; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+    background: var(--bg); 
+    color: var(--text); 
+    padding-bottom: calc(80px + var(--safe-bottom)); 
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header { 
+    background: var(--primary); 
+    color: #fff; 
+    padding: calc(12px + var(--safe-top)) 16px 12px 16px; 
+    position: sticky; 
+    top: 0; 
+    z-index: 10; 
+    box-shadow: 0 2px 10px rgba(0,0,0,.15); 
+  }
+  .hrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+  
+  .sync-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.2); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .sync-badge.ok { background: #4caf50; }
+  .sync-badge.warn { background: #ff9800; }
+  .sync-badge.err { background: #f44336; }
+  .sync-badge.off { background: rgba(255,255,255,.2); }
+  .badge-count { background: rgba(255,255,255,.3); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
+
+  .search { padding: 12px 16px 0 16px; }
+  .search input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-bg); font-size: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
+  .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1); }
+
+  .toolbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 16px; }
+  .toolbar button { padding: 12px 6px; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); border: none; cursor: pointer; transition: transform 0.1s; }
+  .toolbar button:active { transform: scale(0.95); }
+  .toolbar button span { font-size: 1.2rem; line-height: 1; }
+  .toolbar button.main-action { grid-column: span 2; background: var(--primary); color: white; }
+  .toolbar button.sec { background: var(--card-bg); color: var(--primary); border: 1px solid var(--border); }
+
+  #list { padding: 4px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  
+  .card { 
+    background: var(--card-bg); 
+    border-radius: 16px; 
+    padding: 16px; 
+    box-shadow: 0 2px 8px rgba(0,0,0,.06); 
+    border: 1px solid rgba(0,0,0,.03);
+    transition: transform 0.2s;
+  }
+  .card:active { transform: scale(0.98); }
+  
+  .card h3 { margin: 0 0 10px 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; line-height: 1.3; }
+  .row { margin: 6px 0; font-size: 0.92rem; color: var(--text-muted); line-height: 1.4; display: flex; align-items: flex-start; gap: 6px; }
+  .row b { color: var(--text); font-weight: 600; }
+  
+  .status { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #fff; white-space: nowrap; }
+  .s-new { background: #ff9800; }
+  .s-progress { background: #2196f3; }
+  .s-ready { background: #4caf50; }
+  .s-done { background: #9e9e9e; }
+  .s-cancel { background: #c62828; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 8px; margin-top: 14px; }
+  .actions button { padding: 10px; font-size: 0.85rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; }
+  .actions button:active { opacity: 0.7; }
+  .actions button.sec { background: #f0f0f0; color: var(--text); }
+  .actions button.danger { background: #ffebee; color: #c62828; }
+
+  .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .empty-icon { font-size: 48px; opacity: 0.5; }
+
+  dialog { 
+    border: none; border-radius: 20px; padding: 0; width: calc(100% - 32px); max-width: 500px; max-height: 90vh; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin: auto;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
+  
+  .dlg-body { padding: 24px; overflow-y: auto; max-height: calc(90vh - 40px); }
+  .dlg-body h2 { margin: 0 0 16px 0; font-size: 1.25rem; color: var(--text); }
+  
+  label { display: block; margin: 14px 0 6px 0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, textarea, select { width: 100%; padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 1rem; font-family: inherit; background: #fafafa; color: var(--text); transition: all 0.2s; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.1); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .modal-actions button { flex: 1; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 600; border: none; cursor: pointer; transition: transform 0.1s; }
+  .modal-actions button:active { transform: scale(0.97); }
+  .modal-actions button.sec { background: #f0f0f0; color: var(--text); }
+  .modal-actions button.primary { background: var(--primary); color: #fff; }
+
+  .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+  .hint a { color: var(--primary); text-decoration: none; }
+
+  .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (min-width: 600px) {
+    body { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; }
+    .toolbar { grid-template-columns: repeat(5, 1fr); }
+    .toolbar button.main-action { grid-column: span 2; }
+  }
 </style>
 </head>
 <body>
@@ -63,20 +132,27 @@
 <header>
   <div class="hrow">
     <h1>🎂 Заказы <span class="badge-count" id="count">0</span></h1>
-    <span class="sync-badge off" id="syncBadge">⚪ не настроено</span>
+    <span class="sync-badge off" id="syncBadge" onclick="openSettings()">⚪ не настроено</span>
   </div>
 </header>
 
 <div class="search">
-  <input type="search" id="search" placeholder="🔍 Поиск по имени, адресу, начинке...">
+  <input type="search" id="search" placeholder="🔍 Поиск заказов...">
 </div>
 
 <div class="toolbar">
-  <button onclick="openForm()">+ Новый заказ</button>
-  <button class="sec" onclick="manualSync()">🔄 Синхр.</button>
-  <button class="sec" onclick="openSettings()">⚙️</button>
-  <button class="sec" onclick="exportData()">📤</button>
-  <button class="sec" onclick="document.getElementById('importFile').click()">📥</button>
+  <button class="main-action" onclick="openForm()">
+    <span>➕</span> Новый заказ
+  </button>
+  <button class="sec" onclick="manualSync()">
+    <span>🔄</span> Синхр.
+  </button>
+  <button class="sec" onclick="exportData()">
+    <span>📤</span> Экспорт
+  </button>
+  <button class="sec" onclick="openNotificationHelp()">
+    <span>🔔</span> Уведомл.
+  </button>
   <input type="file" id="importFile" accept=".json" hidden onchange="importData(event)">
 </div>
 
@@ -107,40 +183,56 @@
       </select>
       <label>Цена (₽)</label>
       <input type="number" id="fPrice" min="0" step="1" placeholder="0">
-      <div class="actions" style="margin-top:18px">
+      <div class="modal-actions">
         <button type="button" class="sec" onclick="closeForm()">Отмена</button>
-        <button type="submit">Сохранить</button>
+        <button type="submit" class="primary">Сохранить</button>
       </div>
     </form>
   </div>
 </dialog>
 
-<!-- ======= Настройки ======= -->
+<!-- ======= Окно настроек ======= -->
 <dialog id="settingsDlg">
   <div class="dlg-body">
-    <h2>⚙️ Синхронизация</h2>
-    <p class="hint">
-      Данные будут храниться в вашем <b>GitHub Gist</b>. Все устройства с одинаковыми ID и токеном будут видеть одни и те же заказы.
-    </p>
+    <h2>⚙️ Настройки</h2>
+    <p class="hint" style="margin-bottom: 20px;">Данные хранятся в вашем GitHub Gist. Все устройства с одинаковыми ID и токеном будут видеть одни и те же заказы.</p>
 
-    <div class="settings-sec">
-      <h3>1. Gist ID</h3>
-      <input type="text" id="sGist" placeholder="например a1b2c3d4e5f6...">
-      <p class="hint">Откройте <a href="https://gist.github.com" target="_blank" rel="noopener">gist.github.com</a>, создайте Gist с файлом <code>cakes-data.json</code> и содержимым <code>[]</code>. ID — это часть адреса после вашего логина.</p>
-    </div>
+    <label>Gist ID</label>
+    <input type="text" id="sGist" placeholder="например a1b2c3d4e5f6...">
+    <p class="hint">Создайте <a href="https://gist.github.com" target="_blank" rel="noopener">Gist</a> с файлом <code>cakes-data.json</code> и содержимым <code>[]</code>. ID — часть адреса после логина.</p>
 
-    <div class="settings-sec">
-      <h3>2. GitHub Token</h3>
-      <input type="password" id="sToken" placeholder="ghp_xxxxxxxxx">
-      <p class="hint">Создайте токен: <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> → Generate new token (classic) → отметьте только галочку <b>gist</b>. Токен хранится только в этом браузере.</p>
-    </div>
+    <label style="margin-top: 20px;">GitHub Token</label>
+    <input type="password" id="sToken" placeholder="ghp_xxxxxxxxx">
+    <p class="hint">Создайте токен в <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">настройках GitHub</a> (галочка <b>gist</b>). Токен хранится только в этом браузере.</p>
 
-    <div class="btn-row">
-      <button class="sec" onclick="closeSettings()">Отмена</button>
-      <button onclick="saveSettings()">Сохранить</button>
+    <div class="modal-actions">
+      <button type="button" class="sec" onclick="closeSettings()">Отмена</button>
+      <button type="button" class="primary" onclick="saveSettings()">Сохранить</button>
     </div>
-    <div class="btn-row" id="settingsActions" style="display:none">
-      <button class="sec" onclick="disconnectSync()">Отключить синхронизацию</button>
+    <div class="modal-actions" id="settingsActions" style="display:none; margin-top: 10px;">
+      <button type="button" class="sec" style="color: #c62828;" onclick="disconnectSync()">Отключить синхронизацию</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ======= Окно с инструкцией для уведомлений ======= -->
+<dialog id="notifyDlg">
+  <div class="dlg-body">
+    <h2>🔔 Уведомления на iPhone</h2>
+    <p class="hint" style="margin-bottom: 16px;">Так как приложение работает в браузере, мы не можем отправлять push-уведомления напрямую. Но вы можете настроить напоминания через встроенное приложение <b>«Команды»</b>.</p>
+    
+    <ol style="font-size: 0.9rem; line-height: 1.6; color: var(--text); padding-left: 20px;">
+      <li style="margin-bottom: 10px;">Откройте приложение <b>«Команды»</b> на iPhone.</li>
+      <li style="margin-bottom: 10px;">Перейдите на вкладку <b>«Автоматизация»</b> внизу экрана.</li>
+      <li style="margin-bottom: 10px;">Нажмите <b>«+»</b> и выберите <b>«Время дня»</b>.</li>
+      <li style="margin-bottom: 10px;">Установите время, когда вам нужно напоминание (например, 9:00 утра).</li>
+      <li style="margin-bottom: 10px;">Добавьте действие <b>«Показать уведомление»</b> и напишите: «Проверь заказы тортов!».</li>
+      <li style="margin-bottom: 10px;"><b>Важно:</b> Нажмите на созданную автоматизацию, найдите переключатель <b>«Спрашивать перед запуском»</b> и <b>выключите его</b>.</li>
+    </ol>
+    <p class="hint">Теперь iPhone будет напоминать вам о заказах автоматически!</p>
+
+    <div class="modal-actions">
+      <button type="button" class="primary" onclick="document.getElementById('notifyDlg').close()">Понятно</button>
     </div>
   </div>
 </dialog>
@@ -156,7 +248,7 @@ let db, cache = [], editId = null;
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 2); // Версия 2 для добавления хранилища meta
+    const r = indexedDB.open(DB_NAME, 2);
     r.onupgradeneeded = e => {
       const d = e.target.result;
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
@@ -171,7 +263,6 @@ function getAll() { return new Promise(r => { const q = tx(STORE).getAll(); q.on
 function put(o) { return new Promise(r => { const q = tx(STORE, 'readwrite').put(o); q.onsuccess = () => r(); }); }
 function del(id) { return new Promise(r => { const q = tx(STORE, 'readwrite').delete(id); q.onsuccess = () => r(); }); }
 
-// Функции для работы с настройками в IndexedDB
 function getMeta(key) { return new Promise(r => { const q = tx(META_STORE).get(key); q.onsuccess = () => r(q.result ? q.result.value : null); }); }
 function setMeta(key, value) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').put({ key, value }); q.onsuccess = () => r(); }); }
 function delMeta(key) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').delete(key); q.onsuccess = () => r(); }); }
@@ -215,11 +306,9 @@ let globalGistId = '';
 let globalToken = '';
 
 async function loadSettings() {
-  // Пытаемся взять из localStorage, если нет - из IndexedDB
   globalGistId = localStorage.getItem('cakes_gist_id') || await getMeta('cakes_gist_id') || '';
   globalToken = localStorage.getItem('cakes_gh_token') || await getMeta('cakes_gh_token') || '';
   
-  // Синхронизируем обратно в localStorage, если нашли в БД
   if (globalGistId) localStorage.setItem('cakes_gist_id', globalGistId);
   if (globalToken) localStorage.setItem('cakes_gh_token', globalToken);
 }
@@ -238,9 +327,7 @@ function setSyncState(s, text) {
   }[s] || '—');
 }
 
-function gistUrl() {
-  return 'https://api.github.com/gists/' + globalGistId;
-}
+function gistUrl() { return 'https://api.github.com/gists/' + globalGistId; }
 
 async function gistFetch(url, opts = {}) {
   if (!globalToken) throw new Error('нет токена');
@@ -281,26 +368,6 @@ async function gistPush(orders) {
       files: { [GIST_FILENAME]: { content: JSON.stringify(orders, null, 2) } }
     })
   });
-}
-
-function mergeOrders(local, cloud) {
-  const map = new Map();
-  for (const o of cloud) map.set(o.id, o);
-  
-  for (const o of local) {
-    const existing = map.get(o.id);
-    if (!existing) {
-      map.set(o.id, o);
-      continue;
-    }
-    const lu = o.updated || '', cu = existing.updated || '';
-    if (lu > cu) {
-      map.set(o.id, o);
-    } else if (lu === cu && o.deleted && !existing.deleted) {
-      map.set(o.id, o);
-    }
-  }
-  return [...map.values()].filter(o => !o.deleted);
 }
 
 async function syncOnce({ pushAfter = true } = {}) {
@@ -448,7 +515,6 @@ async function saveSettings() {
   globalGistId = gist;
   globalToken = token;
   
-  // Сохраняем в оба места
   localStorage.setItem('cakes_gist_id', gist);
   localStorage.setItem('cakes_gh_token', token);
   await setMeta('cakes_gist_id', gist);
@@ -458,7 +524,7 @@ async function saveSettings() {
   setSyncState('syncing');
   await syncOnce();
   startPolling();
-  toast(syncState === 'ok' ? 'Синхронизация включена' : 'Проверьте данные (см. статус)');
+  toast(syncState === 'ok' ? 'Синхронизация включена' : 'Проверьте данные');
 }
 
 async function disconnectSync() {
@@ -476,6 +542,13 @@ async function disconnectSync() {
   setSyncState('off');
   closeSettings();
   toast('Синхронизация отключена');
+}
+
+/* ============================================================
+   Инструкция для уведомлений
+   ============================================================ */
+function openNotificationHelp() {
+  document.getElementById('notifyDlg').showModal();
 }
 
 /* ============================================================
@@ -505,7 +578,7 @@ function render() {
   document.getElementById('count').textContent = activeCache.filter(o => !['done','cancel'].includes(o.status)).length;
 
   if (!items.length) {
-    list.innerHTML = '<div class="empty">Пока нет заказов.<br>Нажмите «+ Новый заказ»</div>';
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🎂</div><div>Пока нет заказов.<br>Нажмите «Новый заказ»</div></div>';
     return;
   }
 
@@ -520,6 +593,7 @@ function render() {
       <div class="row">📅 <b>Доставка:</b> ${fmtDate(o.delivery)}</div>
       <div class="row">📍 <b>Адрес:</b> ${esc(o.address || '—')}</div>
       ${o.price ? `<div class="row">💰 <b>Цена:</b> ${esc(o.price)} ₽</div>` : ''}
+      
       <div class="actions">
         <button class="sec" onclick="openForm('${o.id}')">✏️ Изменить</button>
         <button class="sec" onclick="cycleStatus('${o.id}')">🔄 Статус</button>
@@ -644,7 +718,7 @@ async function refresh() { cache = await getAll(); render(); }
 
 (async () => {
   await openDB();
-  await loadSettings(); // Загружаем настройки из надежного места
+  await loadSettings();
   await refresh();
 
   document.getElementById('search').addEventListener('input', render);
