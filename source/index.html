@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Заказы тортов</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Заказы тортов","short_name":"Торты","start_url":".","display":"standalone","background_color":"%23fff","theme_color":"%23e91e63"}'>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: -apple-system, system-ui, sans-serif; background:#fdf2f6; color:#222; padding-bottom:80px; }
+  header { background:#e91e63; color:#fff; padding:16px; position:sticky; top:0; z-index:10; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .hrow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  header h1 { margin:0; font-size:1.15rem; }
+  .sync-badge { font-size:.72rem; padding:4px 10px; border-radius:20px; background:rgba(255,255,255,.22); white-space:nowrap; }
+  .sync-badge.ok { background:rgba(76,175,80,.9); }
+  .sync-badge.warn { background:rgba(255,152,0,.9); }
+  .sync-badge.err { background:rgba(198,40,40,.9); }
+  .sync-badge.off { background:rgba(158,158,158,.9); }
+  .toolbar { display:flex; gap:8px; padding:12px; flex-wrap:wrap; }
+  .toolbar button { flex:1; min-width:90px; }
+  button { border:none; border-radius:10px; padding:12px 14px; font-size:1rem; background:#e91e63; color:#fff; cursor:pointer; font-weight:600; }
+  button.sec { background:#fff; color:#e91e63; border:1.5px solid #e91e63; }
+  button.danger { background:#c62828; }
+  button:disabled { opacity:.5; }
+  button:active { transform:scale(.97); }
+  .card { background:#fff; border-radius:14px; padding:14px; margin:10px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  .card h3 { margin:0 0 8px; font-size:1.05rem; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .row { margin:6px 0; font-size:.92rem; color:#444; }
+  .row b { color:#222; }
+  .status { display:inline-block; padding:4px 10px; border-radius:20px; font-size:.78rem; font-weight:700; color:#fff; white-space:nowrap; }
+  .s-new { background:#ff9800; }
+  .s-progress { background:#2196f3; }
+  .s-ready { background:#4caf50; }
+  .s-done { background:#9e9e9e; }
+  .s-cancel { background:#c62828; }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .actions button { padding:8px 12px; font-size:.85rem; flex:1; min-width:80px; }
+  dialog { border:none; border-radius:16px; padding:0; width:92%; max-width:480px; max-height:90vh; }
+  dialog::backdrop { background:rgba(0,0,0,.5); }
+  .dlg-body { padding:18px; overflow-y:auto; max-height:85vh; }
+  .dlg-body h2 { margin:0 0 14px; font-size:1.15rem; }
+  label { display:block; margin:10px 0 4px; font-size:.88rem; font-weight:600; color:#555; }
+  input, textarea, select { width:100%; padding:11px; border:1.5px solid #ddd; border-radius:10px; font-size:1rem; font-family:inherit; background:#fafafa; }
+  input:focus, textarea:focus, select:focus { outline:none; border-color:#e91e63; background:#fff; }
+  textarea { resize:vertical; min-height:70px; }
+  .empty { text-align:center; color:#999; padding:40px 20px; }
+  .search { padding:0 12px; }
+  .search input { background:#fff; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:10px 18px; border-radius:24px; font-size:.9rem; opacity:0; transition:opacity .3s; pointer-events:none; z-index:100; max-width:90%; text-align:center; }
+  .toast.show { opacity:1; }
+  .badge-count { background:rgba(255,255,255,.25); padding:2px 8px; border-radius:12px; font-size:.8rem; margin-left:8px; }
+  .hint { font-size:.78rem; color:#888; margin-top:6px; line-height:1.4; }
+  .settings-sec { border-top:1px solid #eee; margin-top:16px; padding-top:14px; }
+  .settings-sec h3 { margin:0 0 10px; font-size:.95rem; color:#e91e63; }
+  .btn-row { display:flex; gap:8px; margin-top:14px; }
+  .btn-row button { flex:1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <h1>🎂 Заказы <span class="badge-count" id="count">0</span></h1>
+    <span class="sync-badge off" id="syncBadge">⚪ не настроено</span>
+  </div>
+</header>
+
+<div class="search">
+  <input type="search" id="search" placeholder="🔍 Поиск по имени, адресу, начинке...">
+</div>
+
+<div class="toolbar">
+  <button onclick="openForm()">+ Новый заказ</button>
+  <button class="sec" onclick="manualSync()">🔄 Синхр.</button>
+  <button class="sec" onclick="openSettings()">⚙️</button>
+  <button class="sec" onclick="exportData()">📤</button>
+  <button class="sec" onclick="document.getElementById('importFile').click()">📥</button>
+  <input type="file" id="importFile" accept=".json" hidden onchange="importData(event)">
+</div>
+
+<div id="list"></div>
+
+<!-- ======= Форма заказа ======= -->
+<dialog id="dlg">
+  <div class="dlg-body">
+    <h2 id="dlgTitle">Новый заказ</h2>
+    <form id="form" method="dialog">
+      <label>Имя клиента</label>
+      <input type="text" id="fName" required placeholder="Иван Иванов">
+      <label>Телефон</label>
+      <input type="tel" id="fPhone" placeholder="+7 900 000-00-00">
+      <label>Начинка / описание</label>
+      <textarea id="fFilling" placeholder="Крем: шоколад, вишня, бисквит..."></textarea>
+      <label>Дата и время доставки</label>
+      <input type="datetime-local" id="fDelivery" required>
+      <label>Адрес доставки</label>
+      <textarea id="fAddress" placeholder="ул. Ленина, 5, кв. 10"></textarea>
+      <label>Статус</label>
+      <select id="fStatus">
+        <option value="new">🟠 Новый</option>
+        <option value="progress">🔵 В работе</option>
+        <option value="ready">🟢 Готов</option>
+        <option value="done">⚪ Доставлен</option>
+        <option value="cancel">🔴 Отменён</option>
+      </select>
+      <label>Цена (₽)</label>
+      <input type="number" id="fPrice" min="0" step="1" placeholder="0">
+      <div class="actions" style="margin-top:18px">
+        <button type="button" class="sec" onclick="closeForm()">Отмена</button>
+        <button type="submit">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- ======= Настройки ======= -->
+<dialog id="settingsDlg">
+  <div class="dlg-body">
+    <h2>⚙️ Синхронизация</h2>
+    <p class="hint">
+      Данные будут храниться в вашем <b>GitHub Gist</b>. Все устройства с одинаковыми ID и токеном будут видеть одни и те же заказы.
+    </p>
+
+    <div class="settings-sec">
+      <h3>1. Gist ID</h3>
+      <input type="text" id="sGist" placeholder="например a1b2c3d4e5f6...">
+      <p class="hint">Откройте <a href="https://gist.github.com" target="_blank" rel="noopener">gist.github.com</a>, создайте Gist с файлом <code>cakes-data.json</code> и содержимым <code>[]</code>. ID — это часть адреса после вашего логина.</p>
+    </div>
+
+    <div class="settings-sec">
+      <h3>2. GitHub Token</h3>
+      <input type="password" id="sToken" placeholder="ghp_xxxxxxxxx">
+      <p class="hint">Создайте токен: <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a> → Generate new token (classic) → отметьте только галочку <b>gist</b>. Токен хранится только в этом браузере.</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="sec" onclick="closeSettings()">Отмена</button>
+      <button onclick="saveSettings()">Сохранить</button>
+    </div>
+    <div class="btn-row" id="settingsActions" style="display:none">
+      <button class="sec" onclick="disconnectSync()">Отключить синхронизацию</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   IndexedDB (локальное хранилище + сохранение настроек)
+   ============================================================ */
+const DB_NAME = 'cakes_db', STORE = 'orders', META_STORE = 'meta';
+let db, cache = [], editId = null;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 2); // Версия 2 для добавления хранилища meta
+    r.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(META_STORE)) d.createObjectStore(META_STORE, { keyPath: 'key' });
+    };
+    r.onsuccess = e => { db = e.target.result; res(); };
+    r.onerror = e => rej(e);
+  });
+}
+function tx(store, mode='readonly') { return db.transaction(store, mode).objectStore(store); }
+function getAll() { return new Promise(r => { const q = tx(STORE).getAll(); q.onsuccess = () => r(q.result); }); }
+function put(o) { return new Promise(r => { const q = tx(STORE, 'readwrite').put(o); q.onsuccess = () => r(); }); }
+function del(id) { return new Promise(r => { const q = tx(STORE, 'readwrite').delete(id); q.onsuccess = () => r(); }); }
+
+// Функции для работы с настройками в IndexedDB
+function getMeta(key) { return new Promise(r => { const q = tx(META_STORE).get(key); q.onsuccess = () => r(q.result ? q.result.value : null); }); }
+function setMeta(key, value) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').put({ key, value }); q.onsuccess = () => r(); }); }
+function delMeta(key) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').delete(key); q.onsuccess = () => r(); }); }
+
+/* ============================================================
+   Утилиты
+   ============================================================ */
+const STATUS_LABEL = { new:'Новый', progress:'В работе', ready:'Готов', done:'Доставлен', cancel:'Отменён' };
+const STATUS_CLASS = { new:'s-new', progress:'s-progress', ready:'s-ready', done:'s-done', cancel:'s-cancel' };
+
+function esc(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function defaultDateTime() {
+  const d = new Date(Date.now() + 24*3600*1000);
+  d.setMinutes(0,0,0);
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+
+/* ============================================================
+   Синхронизация через GitHub Gist
+   ============================================================ */
+const GIST_FILENAME = 'cakes-data.json';
+const SYNC_DEBOUNCE_MS = 2000;
+const SYNC_POLL_MS = 30000;
+
+let syncState = 'off';
+let pushTimer = null;
+let pollTimer = null;
+let syncing = false;
+let pendingPush = false;
+let globalGistId = '';
+let globalToken = '';
+
+async function loadSettings() {
+  // Пытаемся взять из localStorage, если нет - из IndexedDB
+  globalGistId = localStorage.getItem('cakes_gist_id') || await getMeta('cakes_gist_id') || '';
+  globalToken = localStorage.getItem('cakes_gh_token') || await getMeta('cakes_gh_token') || '';
+  
+  // Синхронизируем обратно в localStorage, если нашли в БД
+  if (globalGistId) localStorage.setItem('cakes_gist_id', globalGistId);
+  if (globalToken) localStorage.setItem('cakes_gh_token', globalToken);
+}
+
+function isSyncConfigured() { return !!(globalGistId && globalToken); }
+
+function setSyncState(s, text) {
+  syncState = s;
+  const el = document.getElementById('syncBadge');
+  el.className = 'sync-badge ' + ({off:'off', syncing:'warn', ok:'ok', error:'err'}[s] || 'off');
+  el.textContent = text || ({
+    off: '⚪ не настроено',
+    syncing: '⏳ синхронизация…',
+    ok: '✅ синхронизировано',
+    error: '⚠️ ошибка синхронизации'
+  }[s] || '—');
+}
+
+function gistUrl() {
+  return 'https://api.github.com/gists/' + globalGistId;
+}
+
+async function gistFetch(url, opts = {}) {
+  if (!globalToken) throw new Error('нет токена');
+  const res = await fetch(url, {
+    ...opts,
+    headers: {
+      'Authorization': 'Bearer ' + globalToken,
+      'Accept': 'application/vnd.github+json',
+      ...(opts.headers || {})
+    },
+    cache: 'no-store'
+  });
+  if (!res.ok) {
+    let msg = res.status + ' ' + res.statusText;
+    try { const j = await res.json(); if (j.message) msg = j.message; } catch(_) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+async function gistPull() {
+  const gist = await gistFetch(gistUrl() + '?_=' + Date.now());
+  const file = gist.files && gist.files[GIST_FILENAME];
+  if (!file) return [];
+  let content = file.content;
+  if (file.truncated && file.raw_url) {
+    const r = await fetch(file.raw_url, { cache: 'no-store' });
+    content = await r.text();
+  }
+  try { return JSON.parse(content || '[]'); } catch(_) { return []; }
+}
+
+async function gistPush(orders) {
+  await gistFetch(gistUrl(), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      files: { [GIST_FILENAME]: { content: JSON.stringify(orders, null, 2) } }
+    })
+  });
+}
+
+function mergeOrders(local, cloud) {
+  const map = new Map();
+  for (const o of cloud) map.set(o.id, o);
+  
+  for (const o of local) {
+    const existing = map.get(o.id);
+    if (!existing) {
+      map.set(o.id, o);
+      continue;
+    }
+    const lu = o.updated || '', cu = existing.updated || '';
+    if (lu > cu) {
+      map.set(o.id, o);
+    } else if (lu === cu && o.deleted && !existing.deleted) {
+      map.set(o.id, o);
+    }
+  }
+  return [...map.values()].filter(o => !o.deleted);
+}
+
+async function syncOnce({ pushAfter = true } = {}) {
+  if (!isSyncConfigured() || syncing) return;
+  if (!navigator.onLine) { setSyncState('error', '📴 оффлайн'); return; }
+
+  syncing = true;
+  setSyncState('syncing');
+  try {
+    const cloudRaw = await gistPull();
+    const localRaw = await getAll();
+    
+    const map = new Map();
+    for (const o of cloudRaw) map.set(o.id, o);
+    for (const o of localRaw) {
+      const existing = map.get(o.id);
+      if (!existing) { map.set(o.id, o); continue; }
+      const lu = o.updated || '', cu = existing.updated || '';
+      if (lu > cu) map.set(o.id, o);
+      else if (lu === cu && o.deleted && !existing.deleted) map.set(o.id, o);
+    }
+    const mergedRaw = [...map.values()];
+
+    const localMap = new Map(localRaw.map(o => [o.id, o]));
+    let localChanged = false;
+    
+    for (const o of mergedRaw) {
+      if (o.deleted) {
+        if (localMap.has(o.id)) { await del(o.id); localChanged = true; }
+      } else {
+        const l = localMap.get(o.id);
+        if (!l || JSON.stringify(l) !== JSON.stringify(o)) {
+          await put(o);
+          localChanged = true;
+        }
+      }
+    }
+    
+    const mergedIds = new Set(mergedRaw.map(o => o.id));
+    for (const o of localRaw) {
+      if (!mergedIds.has(o.id)) { await del(o.id); localChanged = true; }
+    }
+
+    if (localChanged) await refresh();
+
+    const cloudStr = JSON.stringify([...cloudRaw].sort((a,b)=>a.id.localeCompare(b.id)));
+    const mergedStr = JSON.stringify([...mergedRaw].sort((a,b)=>a.id.localeCompare(b.id)));
+    
+    if (pushAfter && cloudStr !== mergedStr) {
+      await gistPush(mergedRaw);
+    }
+
+    setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
+  } catch (e) {
+    console.error('sync error:', e);
+    setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
+  } finally {
+    syncing = false;
+    if (pendingPush) { pendingPush = false; schedulePush(); }
+  }
+}
+
+function schedulePush() {
+  if (!isSyncConfigured()) return;
+  if (syncing) { pendingPush = true; return; }
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    if (!navigator.onLine) { setSyncState('error', '📴 оффлайн'); return; }
+    if (syncing) { pendingPush = true; return; }
+    syncing = true;
+    setSyncState('syncing');
+    try {
+      const cloudRaw = await gistPull();
+      const localRaw = await getAll();
+      
+      const map = new Map();
+      for (const o of cloudRaw) map.set(o.id, o);
+      for (const o of localRaw) {
+        const existing = map.get(o.id);
+        if (!existing) { map.set(o.id, o); continue; }
+        const lu = o.updated || '', cu = existing.updated || '';
+        if (lu > cu) map.set(o.id, o);
+        else if (lu === cu && o.deleted && !existing.deleted) map.set(o.id, o);
+      }
+      const mergedRaw = [...map.values()];
+      
+      await gistPush(mergedRaw);
+      
+      const localMap = new Map(localRaw.map(o => [o.id, o]));
+      let localChanged = false;
+      for (const o of mergedRaw) {
+        if (o.deleted) {
+          if (localMap.has(o.id)) { await del(o.id); localChanged = true; }
+        } else {
+          const l = localMap.get(o.id);
+          if (!l || JSON.stringify(l) !== JSON.stringify(o)) {
+            await put(o);
+            localChanged = true;
+          }
+        }
+      }
+      if (localChanged) await refresh();
+      
+      setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
+    } catch (e) {
+      console.error('push error:', e);
+      setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
+    } finally {
+      syncing = false;
+      if (pendingPush) { pendingPush = false; schedulePush(); }
+    }
+  }, SYNC_DEBOUNCE_MS);
+}
+
+function startPolling() {
+  clearInterval(pollTimer);
+  if (!isSyncConfigured()) return;
+  pollTimer = setInterval(() => {
+    if (!syncing) syncOnce();
+  }, SYNC_POLL_MS);
+}
+
+async function manualSync() {
+  if (!isSyncConfigured()) { openSettings(); return; }
+  await syncOnce();
+  toast('Синхронизация: ' + (syncState === 'ok' ? 'успешно' : 'ошибка'));
+}
+
+/* ============================================================
+   Настройки
+   ============================================================ */
+function openSettings() {
+  document.getElementById('sGist').value = globalGistId;
+  document.getElementById('sToken').value = globalToken;
+  document.getElementById('settingsActions').style.display = isSyncConfigured() ? 'flex' : 'none';
+  document.getElementById('settingsDlg').showModal();
+}
+function closeSettings() { document.getElementById('settingsDlg').close(); }
+
+async function saveSettings() {
+  const gist = document.getElementById('sGist').value.trim();
+  const token = document.getElementById('sToken').value.trim();
+  if (!gist || !token) { toast('Заполните оба поля'); return; }
+  
+  globalGistId = gist;
+  globalToken = token;
+  
+  // Сохраняем в оба места
+  localStorage.setItem('cakes_gist_id', gist);
+  localStorage.setItem('cakes_gh_token', token);
+  await setMeta('cakes_gist_id', gist);
+  await setMeta('cakes_gh_token', token);
+  
+  closeSettings();
+  setSyncState('syncing');
+  await syncOnce();
+  startPolling();
+  toast(syncState === 'ok' ? 'Синхронизация включена' : 'Проверьте данные (см. статус)');
+}
+
+async function disconnectSync() {
+  if (!confirm('Отключить синхронизацию? Данные останутся локально.')) return;
+  globalGistId = '';
+  globalToken = '';
+  
+  localStorage.removeItem('cakes_gist_id');
+  localStorage.removeItem('cakes_gh_token');
+  await delMeta('cakes_gist_id');
+  await delMeta('cakes_gh_token');
+  
+  clearInterval(pollTimer);
+  clearTimeout(pushTimer);
+  setSyncState('off');
+  closeSettings();
+  toast('Синхронизация отключена');
+}
+
+/* ============================================================
+   Рендер списка
+   ============================================================ */
+function render() {
+  const activeCache = cache.filter(o => !o.deleted);
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const list = document.getElementById('list');
+  
+  let items = [...activeCache].sort((a,b) => {
+    const aDone = ['done','cancel'].includes(a.status);
+    const bDone = ['done','cancel'].includes(b.status);
+    if (aDone !== bDone) return aDone ? 1 : -1;
+    return (a.delivery || '').localeCompare(b.delivery || '');
+  });
+
+  if (q) {
+    items = items.filter(o =>
+      (o.name||'').toLowerCase().includes(q) ||
+      (o.address||'').toLowerCase().includes(q) ||
+      (o.filling||'').toLowerCase().includes(q) ||
+      (o.phone||'').toLowerCase().includes(q)
+    );
+  }
+
+  document.getElementById('count').textContent = activeCache.filter(o => !['done','cancel'].includes(o.status)).length;
+
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">Пока нет заказов.<br>Нажмите «+ Новый заказ»</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(o => `
+    <div class="card">
+      <h3>
+        <span>${esc(o.name)}</span>
+        <span class="status ${STATUS_CLASS[o.status] || 's-new'}">${STATUS_LABEL[o.status] || '—'}</span>
+      </h3>
+      ${o.phone ? `<div class="row">📞 ${esc(o.phone)}</div>` : ''}
+      <div class="row">🎨 <b>Начинка:</b> ${esc(o.filling || '—')}</div>
+      <div class="row">📅 <b>Доставка:</b> ${fmtDate(o.delivery)}</div>
+      <div class="row">📍 <b>Адрес:</b> ${esc(o.address || '—')}</div>
+      ${o.price ? `<div class="row">💰 <b>Цена:</b> ${esc(o.price)} ₽</div>` : ''}
+      <div class="actions">
+        <button class="sec" onclick="openForm('${o.id}')">✏️ Изменить</button>
+        <button class="sec" onclick="cycleStatus('${o.id}')">🔄 Статус</button>
+        <button class="danger" onclick="removeOrder('${o.id}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   Форма заказа
+   ============================================================ */
+function openForm(id) {
+  editId = id || null;
+  document.getElementById('dlgTitle').textContent = id ? 'Редактирование' : 'Новый заказ';
+  const o = id ? cache.find(x => x.id === id) : null;
+
+  document.getElementById('fName').value = o?.name || '';
+  document.getElementById('fPhone').value = o?.phone || '';
+  document.getElementById('fFilling').value = o?.filling || '';
+  document.getElementById('fDelivery').value = o?.delivery || defaultDateTime();
+  document.getElementById('fAddress').value = o?.address || '';
+  document.getElementById('fStatus').value = o?.status || 'new';
+  document.getElementById('fPrice').value = o?.price || '';
+
+  document.getElementById('dlg').showModal();
+}
+function closeForm() { document.getElementById('dlg').close(); editId = null; }
+
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const order = {
+    id: editId || (Date.now() + '-' + Math.random().toString(36).slice(2,8)),
+    name: document.getElementById('fName').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    filling: document.getElementById('fFilling').value.trim(),
+    delivery: document.getElementById('fDelivery').value,
+    address: document.getElementById('fAddress').value.trim(),
+    status: document.getElementById('fStatus').value,
+    price: document.getElementById('fPrice').value,
+    updated: new Date().toISOString(),
+  };
+  if (!order.name) return;
+  await put(order);
+  closeForm();
+  await refresh();
+  schedulePush();
+  toast(editId ? 'Обновлено' : 'Заказ добавлен');
+});
+
+/* ============================================================
+   Действия с заказом
+   ============================================================ */
+async function cycleStatus(id) {
+  const seq = ['new','progress','ready','done'];
+  const o = cache.find(x => x.id === id);
+  if (!o) return;
+  const i = seq.indexOf(o.status);
+  o.status = i === -1 || i === seq.length-1 ? 'new' : seq[i+1];
+  o.updated = new Date().toISOString();
+  await put(o);
+  await refresh();
+  schedulePush();
+  toast(STATUS_LABEL[o.status]);
+}
+
+async function removeOrder(id) {
+  if (!confirm('Удалить заказ?')) return;
+  const o = cache.find(x => x.id === id);
+  if (o) {
+    o.deleted = true;
+    o.updated = new Date().toISOString();
+    await put(o);
+  }
+  await refresh();
+  schedulePush();
+  toast('Удалён');
+}
+
+/* ============================================================
+   Экспорт/Импорт
+   ============================================================ */
+function exportData() {
+  const activeData = cache.filter(o => !o.deleted);
+  if (!activeData.length) return toast('Нет данных');
+  const blob = new Blob([JSON.stringify(activeData, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cakes-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Файл сохранён');
+}
+
+function importData(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data)) throw new Error('bad format');
+      if (!confirm(`Импортировать ${data.length} заказов? Совпадающие id будут заменены.`)) return;
+      for (const o of data) {
+        if (!o.id) o.id = Date.now() + '-' + Math.random().toString(36).slice(2,8);
+        if (!o.updated) o.updated = new Date().toISOString();
+        o.deleted = false;
+        await put(o);
+      }
+      await refresh();
+      schedulePush();
+      toast('Импортировано: ' + data.length);
+    } catch(err) { alert('Ошибка чтения файла: ' + err.message); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+}
+
+/* ============================================================
+   Запуск
+   ============================================================ */
+async function refresh() { cache = await getAll(); render(); }
+
+(async () => {
+  await openDB();
+  await loadSettings(); // Загружаем настройки из надежного места
+  await refresh();
+
+  document.getElementById('search').addEventListener('input', render);
+
+  if (isSyncConfigured()) {
+    setSyncState('syncing');
+    await syncOnce();
+    startPolling();
+  } else {
+    setSyncState('off');
+  }
+
+  window.addEventListener('online', () => {
+    if (isSyncConfigured()) { toast('Сеть восстановлена'); syncOnce(); }
+  });
+  window.addEventListener('offline', () => {
+    if (isSyncConfigured()) setSyncState('error', '📴 оффлайн');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isSyncConfigured()) {
+      syncOnce();
+    }
+  });
+})();
+</script>
+</body>
+</html>
