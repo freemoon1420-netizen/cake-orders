@@ -30,6 +30,11 @@ jobs:
         run: |
           mkdir -p dist
           
+          # Копируем Service Worker
+          if [ -f "source/sw.js" ]; then
+            cp source/sw.js dist/sw.js
+          fi
+          
           cat << 'EOF' > encrypt.js
           const fs = require('fs');
           const CryptoJS = require('crypto-js');
@@ -40,7 +45,7 @@ jobs:
           try {
             const html = fs.readFileSync('source/index.html', 'utf8');
             const encrypted = CryptoJS.AES.encrypt(html, password).toString();
-            const hash = CryptoJS.SHA256(password).toString(); // Хеш для запоминания
+            const hash = CryptoJS.SHA256(password).toString();
 
             const result = `<!DOCTYPE html>
           <html>
@@ -91,7 +96,7 @@ jobs:
                 
                 if (!passToTry) {
                   if (document.getElementById('remember').checked) {
-                    localStorage.setItem(STORAGE_KEY, pass); // Сохраняем сам пароль (в целях удобства)
+                    localStorage.setItem(STORAGE_KEY, pass);
                   } else {
                     localStorage.removeItem(STORAGE_KEY);
                   }
@@ -106,19 +111,15 @@ jobs:
                 for (let i = 0; i < scripts.length; i++) { eval(scripts[i].innerText); }
               } catch (e) {
                 if (!passToTry) document.getElementById('error').style.display = 'block';
-                else localStorage.removeItem(STORAGE_KEY); // Если сохраненный не подошел
+                else localStorage.removeItem(STORAGE_KEY);
               }
             }
 
-            // Автовход при загрузке
             window.addEventListener('DOMContentLoaded', () => {
               const saved = localStorage.getItem(STORAGE_KEY);
-              if (saved) {
-                decrypt(saved, false); // Пытаемся войти с сохраненным паролем
-              }
+              if (saved) decrypt(saved, false);
             });
             
-            // Вход по Enter
             document.getElementById('pass').addEventListener('keypress', (e) => {
               if (e.key === 'Enter') decrypt();
             });
