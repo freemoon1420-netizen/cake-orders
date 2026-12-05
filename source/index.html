@@ -7,142 +7,56 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#e91e63">
 <title>Заказы тортов</title>
-<link rel="manifest" href='data:application/manifest+json,{"name":"Заказы тортов","short_name":"Торты","start_url":".","display":"standalone","background_color":"%23fff","theme_color":"%23e91e63"}'>
 <style>
-  :root {
-    --primary: #e91e63;
-    --bg: #fdf2f6;
-    --card-bg: #ffffff;
-    --text: #222222;
-    --text-muted: #666666;
-    --border: #e0e0e0;
-    --safe-top: env(safe-area-inset-top, 0px);
-    --safe-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
+  :root { --primary: #e91e63; --bg: #fdf2f6; --card: #fff; --text: #222; --muted: #666; --border: #e0e0e0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  body { 
-    margin: 0; 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-    background: var(--bg); 
-    color: var(--text); 
-    padding-bottom: calc(80px + var(--safe-bottom)); 
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* ----- Шапка ----- */
-  header { 
-    background: var(--primary); 
-    color: #fff; 
-    padding: calc(12px + var(--safe-top)) 16px 12px 16px; 
-    position: sticky; 
-    top: 0; 
-    z-index: 10; 
-    box-shadow: 0 2px 10px rgba(0,0,0,.15); 
-  }
-  .hrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  header h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+  body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 80px; }
   
-  .sync-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.2); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  header { background: var(--primary); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  .hrow { display: flex; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+  .sync-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,.2); cursor: pointer; }
   .sync-badge.ok { background: #4caf50; }
   .sync-badge.warn { background: #ff9800; }
   .sync-badge.err { background: #f44336; }
-  .sync-badge.off { background: rgba(255,255,255,.2); }
-  .badge-count { background: rgba(255,255,255,.3); padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; }
+  .badge-count { background: rgba(255,255,255,.3); padding: 2px 8px; border-radius: 12px; }
 
-  /* ----- Панель управления ----- */
   .search { padding: 12px 16px 0 16px; }
-  .search input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-bg); font-size: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.03); }
-  .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1); }
+  .search input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); font-size: 1rem; }
+  
+  .toolbar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px 16px; }
+  .toolbar button { padding: 12px 6px; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; }
+  .toolbar button.main { grid-column: 1 / -1; background: var(--primary); color: #fff; flex-direction: row; justify-content: center; padding: 14px; font-size: 1rem; }
+  .toolbar button.sec { background: var(--card); color: var(--primary); border: 1px solid var(--border); }
 
-  /* Сетка кнопок */
-  .toolbar { 
-    display: grid; 
-    grid-template-columns: 1fr 1fr 1fr; 
-    gap: 8px; 
-    padding: 12px 16px; 
-  }
-  .toolbar button { 
-    padding: 12px 6px; 
-    font-size: 0.85rem; 
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; 
-    border-radius: 12px; 
-    box-shadow: 0 1px 3px rgba(0,0,0,.05); 
-    border: none; cursor: pointer; transition: transform 0.1s; 
-  }
-  .toolbar button:active { transform: scale(0.95); }
-  .toolbar button span { font-size: 1.2rem; line-height: 1; }
+  #list { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .card h3 { margin: 0 0 10px; font-size: 1.1rem; display: flex; justify-content: space-between; }
+  .row { margin: 6px 0; font-size: 0.92rem; color: var(--muted); }
+  .row b { color: var(--text); }
   
-  /* Кнопка "Новый заказ" на всю ширину */
-  .toolbar button.main-action { 
-    grid-column: 1 / -1; 
-    background: var(--primary); 
-    color: white; 
-    flex-direction: row; 
-    padding: 14px; 
-    font-weight: 600; 
-    font-size: 1rem; 
-  }
-  .toolbar button.main-action span { font-size: 1.1rem; margin-right: 6px; }
-  
-  .toolbar button.sec { background: var(--card-bg); color: var(--primary); border: 1px solid var(--border); }
-
-  /* ----- Карточки ----- */
-  #list { padding: 4px 16px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
-  
-  .card { 
-    background: var(--card-bg); 
-    border-radius: 16px; 
-    padding: 16px; 
-    box-shadow: 0 2px 8px rgba(0,0,0,.06); 
-    border: 1px solid rgba(0,0,0,.03);
-  }
-  
-  .card h3 { margin: 0 0 10px 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; line-height: 1.3; }
-  .row { margin: 6px 0; font-size: 0.92rem; color: var(--text-muted); line-height: 1.4; display: flex; align-items: flex-start; gap: 6px; }
-  .row b { color: var(--text); font-weight: 600; }
-  
-  .status { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #fff; white-space: nowrap; }
-  .s-new { background: #ff9800; }
-  .s-progress { background: #2196f3; }
-  .s-ready { background: #4caf50; }
-  .s-done { background: #9e9e9e; }
-  .s-cancel { background: #c62828; }
-
+  .status { padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #fff; }
+  .s-new { background: #ff9800; } .s-progress { background: #2196f3; } .s-ready { background: #4caf50; } .s-done { background: #9e9e9e; } .s-cancel { background: #c62828; }
   .actions { display: flex; gap: 8px; margin-top: 14px; }
-  .actions button { padding: 10px; font-size: 0.85rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.2s; flex: 1; }
+  .actions button { padding: 10px; font-size: 0.85rem; border-radius: 10px; font-weight: 600; border: none; cursor: pointer; flex: 1; }
   .actions button.sec { background: #f0f0f0; color: var(--text); }
   .actions button.danger { background: #ffebee; color: #c62828; flex: 0 0 44px; }
 
-  /* ----- Модальные окна ----- */
-  dialog { border: none; border-radius: 20px; padding: 0; width: calc(100% - 32px); max-width: 500px; max-height: 90vh; box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin: auto; }
-  dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
-  .dlg-body { padding: 24px; overflow-y: auto; max-height: calc(90vh - 40px); }
-  .dlg-body h2 { margin: 0 0 16px 0; font-size: 1.25rem; }
-  
-  label { display: block; margin: 14px 0 6px 0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  input, textarea, select { width: 100%; padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 1rem; font-family: inherit; background: #fafafa; color: var(--text); transition: all 0.2s; }
-  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.1); }
-  textarea { resize: vertical; min-height: 80px; }
-
-  .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
-  .modal-actions button { flex: 1; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 600; border: none; cursor: pointer; }
-  .modal-actions button.sec { background: #f0f0f0; color: var(--text); }
+  dialog { border: none; border-radius: 20px; padding: 0; width: calc(100% - 32px); max-width: 500px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .dlg-body { padding: 24px; }
+  .dlg-body h2 { margin: 0 0 16px; }
+  label { display: block; margin: 12px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  input, textarea, select { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 1rem; }
+  textarea { resize: vertical; min-height: 70px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; }
+  .modal-actions button.sec { background: #f0f0f0; }
   .modal-actions button.primary { background: var(--primary); color: #fff; }
 
-  .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
-  .hint a { color: var(--primary); text-decoration: none; }
-
-  .toast { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; font-size: 0.9rem; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap; }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* ----- Адаптив для ПК ----- */
-  @media (min-width: 600px) {
-    body { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
-    .toolbar { grid-template-columns: 1fr 1fr 1fr 1fr; }
-    .toolbar button.main-action { grid-column: 1 / -1; }
-  }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 12px 20px; border-radius: 30px; opacity: 0; transition: 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
 </style>
 </head>
 <body>
@@ -150,105 +64,68 @@
 <header>
   <div class="hrow">
     <h1>🎂 Заказы <span class="badge-count" id="count">0</span></h1>
-    <span class="sync-badge off" id="syncBadge" onclick="openSettings()">⚪ не настроено</span>
+    <span class="sync-badge" id="syncBadge" onclick="app.openSettings()">⚪ не настроено</span>
   </div>
 </header>
 
-<div class="search">
-  <input type="search" id="search" placeholder="🔍 Поиск заказов...">
-</div>
+<div class="search"><input type="search" id="search" placeholder="🔍 Поиск заказов..."></div>
 
 <div class="toolbar">
-  <button class="main-action" onclick="openForm()">
-    <span>➕</span> Новый заказ
-  </button>
-  <button class="sec" onclick="manualSync()">
-    <span>🔄</span> Синхр.
-  </button>
-  <button class="sec" onclick="exportData()">
-    <span>📤</span> Экспорт
-  </button>
-  <button class="sec" onclick="openNotificationHelp()">
-    <span>🔔</span> Уведомл.
-  </button>
-  <input type="file" id="importFile" accept=".json" hidden onchange="importData(event)">
+  <button class="main" onclick="app.openForm()">➕ Новый заказ</button>
+  <button class="sec" onclick="app.manualSync()">🔄<br>Синхр.</button>
+  <button class="sec" onclick="app.exportData()">📤<br>Экспорт</button>
+  <button class="sec" onclick="app.openNotificationHelp()">🔔<br>Уведомл.</button>
 </div>
 
 <div id="list"></div>
 
-<!-- ======= Форма заказа ======= -->
+<!-- Модалки -->
 <dialog id="dlg">
   <div class="dlg-body">
     <h2 id="dlgTitle">Новый заказ</h2>
-    <form id="form" method="dialog">
-      <label>Имя клиента</label>
-      <input type="text" id="fName" required placeholder="Иван Иванов">
-      <label>Телефон</label>
-      <input type="tel" id="fPhone" placeholder="+7 900 000-00-00">
-      <label>Начинка / описание</label>
-      <textarea id="fFilling" placeholder="Крем: шоколад, вишня, бисквит..."></textarea>
-      <label>Дата и время доставки</label>
-      <input type="datetime-local" id="fDelivery" required>
-      <label>Адрес доставки</label>
-      <textarea id="fAddress" placeholder="ул. Ленина, 5, кв. 10"></textarea>
+    <form id="orderForm">
+      <label>Имя клиента</label><input type="text" id="fName" required>
+      <label>Телефон</label><input type="tel" id="fPhone">
+      <label>Начинка</label><textarea id="fFilling"></textarea>
+      <label>Дата доставки</label><input type="datetime-local" id="fDelivery" required>
+      <label>Адрес</label><textarea id="fAddress"></textarea>
       <label>Статус</label>
       <select id="fStatus">
-        <option value="new">🟠 Новый</option>
-        <option value="progress">🔵 В работе</option>
-        <option value="ready">🟢 Готов</option>
-        <option value="done">⚪ Доставлен</option>
-        <option value="cancel">🔴 Отменён</option>
+        <option value="new">🟠 Новый</option><option value="progress">🔵 В работе</option>
+        <option value="ready">🟢 Готов</option><option value="done">⚪ Доставлен</option><option value="cancel">🔴 Отменён</option>
       </select>
-      <label>Цена (₽)</label>
-      <input type="number" id="fPrice" min="0" step="1" placeholder="0">
+      <label>Цена (₽)</label><input type="number" id="fPrice" min="0">
       <div class="modal-actions">
-        <button type="button" class="sec" onclick="closeForm()">Отмена</button>
+        <button type="button" class="sec" onclick="app.closeForm()">Отмена</button>
         <button type="submit" class="primary">Сохранить</button>
       </div>
     </form>
   </div>
 </dialog>
 
-<!-- ======= Настройки ======= -->
 <dialog id="settingsDlg">
   <div class="dlg-body">
     <h2>⚙️ Настройки</h2>
-    <p class="hint" style="margin-bottom: 20px;">Данные хранятся в вашем GitHub Gist. Все устройства с одинаковыми ID и токеном будут видеть одни и те же заказы.</p>
-
-    <label>Gist ID</label>
-    <input type="text" id="sGist" placeholder="например a1b2c3d4e5f6...">
-    <p class="hint">Создайте <a href="https://gist.github.com" target="_blank" rel="noopener">Gist</a> с файлом <code>cakes-data.json</code> и содержимым <code>[]</code>. ID — часть адреса после логина.</p>
-
-    <label style="margin-top: 20px;">GitHub Token</label>
-    <input type="password" id="sToken" placeholder="ghp_xxxxxxxxx">
-    <p class="hint">Создайте токен в <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">настройках GitHub</a> (галочка <b>gist</b>). Токен хранится только в этом браузере.</p>
-
+    <label>Gist ID</label><input type="text" id="sGist">
+    <label>GitHub Token</label><input type="password" id="sToken">
     <div class="modal-actions">
-      <button type="button" class="sec" onclick="closeSettings()">Отмена</button>
-      <button type="button" class="primary" onclick="saveSettings()">Сохранить</button>
-    </div>
-    <div class="modal-actions" id="settingsActions" style="display:none; margin-top: 10px;">
-      <button type="button" class="sec" style="color: #c62828;" onclick="disconnectSync()">Отключить синхронизацию</button>
+      <button type="button" class="sec" onclick="app.closeSettings()">Отмена</button>
+      <button type="button" class="primary" onclick="app.saveSettings()">Сохранить</button>
     </div>
   </div>
 </dialog>
 
-<!-- ======= Уведомления ======= -->
 <dialog id="notifyDlg">
   <div class="dlg-body">
-    <h2>🔔 Уведомления на iPhone</h2>
-    <p class="hint" style="margin-bottom: 16px;">Так как приложение работает в браузере, мы не можем отправлять push-уведомления напрямую. Но вы можете настроить напоминания через встроенное приложение <b>«Команды»</b>.</p>
-    
-    <ol style="font-size: 0.9rem; line-height: 1.6; color: var(--text); padding-left: 20px;">
-      <li style="margin-bottom: 10px;">Откройте приложение <b>«Команды»</b> на iPhone.</li>
-      <li style="margin-bottom: 10px;">Перейдите на вкладку <b>«Автоматизация»</b> внизу экрана.</li>
-      <li style="margin-bottom: 10px;">Нажмите <b>«+»</b> и выберите <b>«Время дня»</b>.</li>
-      <li style="margin-bottom: 10px;">Установите время, когда вам нужно напоминание (например, 9:00 утра).</li>
-      <li style="margin-bottom: 10px;">Добавьте действие <b>«Показать уведомление»</b> и напишите: «Проверь заказы тортов!».</li>
-      <li style="margin-bottom: 10px;"><b>Важно:</b> Нажмите на созданную автоматизацию, найдите переключатель <b>«Спрашивать перед запуском»</b> и <b>выключите его</b>.</li>
+    <h2>🔔 Уведомления</h2>
+    <p>Настройте напоминания через приложение <b>«Команды»</b> на iPhone:</p>
+    <ol style="font-size:0.9rem; line-height:1.6; padding-left:20px;">
+      <li>Откройте «Команды» → вкладка «Автоматизация».</li>
+      <li>Нажмите «+» → «Время дня».</li>
+      <li>Выберите время (например, 9:00).</li>
+      <li>Добавьте действие «Показать уведомление».</li>
+      <li>Отключите «Спрашивать перед запуском».</li>
     </ol>
-    <p class="hint">Теперь iPhone будет напоминать вам о заказах автоматически!</p>
-
     <div class="modal-actions">
       <button type="button" class="primary" onclick="document.getElementById('notifyDlg').close()">Понятно</button>
     </div>
@@ -258,324 +135,153 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const DB_NAME = 'cakes_db', STORE = 'orders', META_STORE = 'meta';
-let db, cache = [], editId = null;
+// Глобальный объект, чтобы кнопки точно его видели
+window.app = {};
 
-function openDB() {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 2);
-    r.onupgradeneeded = e => {
-      const d = e.target.result;
-      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
-      if (!d.objectStoreNames.contains(META_STORE)) d.createObjectStore(META_STORE, { keyPath: 'key' });
-    };
-    r.onsuccess = e => { db = e.target.result; res(); };
-    r.onerror = e => rej(e);
-  });
-}
-function tx(store, mode='readonly') { return db.transaction(store, mode).objectStore(store); }
-function getAll() { return new Promise(r => { const q = tx(STORE).getAll(); q.onsuccess = () => r(q.result); }); }
-function put(o) { return new Promise(r => { const q = tx(STORE, 'readwrite').put(o); q.onsuccess = () => r(); }); }
-function del(id) { return new Promise(r => { const q = tx(STORE, 'readwrite').delete(id); q.onsuccess = () => r(); }); }
-
-function getMeta(key) { return new Promise(r => { const q = tx(META_STORE).get(key); q.onsuccess = () => r(q.result ? q.result.value : null); }); }
-function setMeta(key, value) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').put({ key, value }); q.onsuccess = () => r(); }); }
-function delMeta(key) { return new Promise(r => { const q = tx(META_STORE, 'readwrite').delete(key); q.onsuccess = () => r(); }); }
-
-const STATUS_LABEL = { new:'Новый', progress:'В работе', ready:'Готов', done:'Доставлен', cancel:'Отменён' };
-const STATUS_CLASS = { new:'s-new', progress:'s-progress', ready:'s-ready', done:'s-done', cancel:'s-cancel' };
-
-function esc(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function fmtDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
-}
-function toast(msg) {
+// --- Утилиты ---
+app.toast = (msg) => {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
-}
-function defaultDateTime() {
-  const d = new Date(Date.now() + 24*3600*1000);
-  d.setMinutes(0,0,0);
-  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-}
+  setTimeout(() => t.classList.remove('show'), 2400);
+};
+app.esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const GIST_FILENAME = 'cakes-data.json';
-const SYNC_DEBOUNCE_MS = 2000;
-const SYNC_POLL_MS = 30000;
+// --- База данных ---
+let db, cache = [], editId = null;
+const DB_NAME = 'cakes_db', STORE = 'orders', META_STORE = 'meta';
 
-let syncState = 'off';
-let pushTimer = null;
-let pollTimer = null;
-let syncing = false;
-let pendingPush = false;
-let globalGistId = '';
-let globalToken = '';
+app.openDB = () => new Promise((res, rej) => {
+  const r = indexedDB.open(DB_NAME, 2);
+  r.onupgradeneeded = e => {
+    const d = e.target.result;
+    if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+    if (!d.objectStoreNames.contains(META_STORE)) d.createObjectStore(META_STORE, { keyPath: 'key' });
+  };
+  r.onsuccess = e => { db = e.target.result; res(); };
+  r.onerror = e => rej(e);
+});
+app.tx = (store, mode='readonly') => db.transaction(store, mode).objectStore(store);
+app.getAll = () => new Promise(r => { const q = app.tx(STORE).getAll(); q.onsuccess = () => r(q.result); });
+app.put = (o) => new Promise(r => { const q = app.tx(STORE, 'readwrite').put(o); q.onsuccess = () => r(); });
+app.del = (id) => new Promise(r => { const q = app.tx(STORE, 'readwrite').delete(id); q.onsuccess = () => r(); });
+app.getMeta = (key) => new Promise(r => { const q = app.tx(META_STORE).get(key); q.onsuccess = () => r(q.result ? q.result.value : null); });
+app.setMeta = (key, val) => new Promise(r => { const q = app.tx(META_STORE, 'readwrite').put({key, value: val}); q.onsuccess = () => r(); });
 
-async function loadSettings() {
-  globalGistId = localStorage.getItem('cakes_gist_id') || await getMeta('cakes_gist_id') || '';
-  globalToken = localStorage.getItem('cakes_gh_token') || await getMeta('cakes_gh_token') || '';
-  if (globalGistId) localStorage.setItem('cakes_gist_id', globalGistId);
-  if (globalToken) localStorage.setItem('cakes_gh_token', globalToken);
-}
+// --- Синхронизация ---
+let syncState = 'off', globalGistId = '', globalToken = '', syncing = false, pendingPush = false, pushTimer = null;
 
-function isSyncConfigured() { return !!(globalGistId && globalToken); }
-
-function setSyncState(s, text) {
+app.setSyncState = (s, text) => {
   syncState = s;
   const el = document.getElementById('syncBadge');
-  el.className = 'sync-badge ' + ({off:'off', syncing:'warn', ok:'ok', error:'err'}[s] || 'off');
-  el.textContent = text || ({
-    off: '⚪ не настроено',
-    syncing: '⏳ синхронизация…',
-    ok: '✅ синхронизировано',
-    error: '⚠️ ошибка'
-  }[s] || '—');
-}
+  el.className = 'sync-badge ' + s;
+  el.textContent = text || (s === 'ok' ? '✅ синхр.' : s === 'warn' ? '⏳...' : s === 'err' ? '⚠️ ошибка' : '⚪ не настроено');
+};
 
-function gistUrl() { return 'https://api.github.com/gists/' + globalGistId; }
-
-async function gistFetch(url, opts = {}) {
+app.gistFetch = async (url, opts = {}) => {
   if (!globalToken) throw new Error('нет токена');
-  const res = await fetch(url, {
-    ...opts,
-    headers: { 'Authorization': 'Bearer ' + globalToken, 'Accept': 'application/vnd.github+json', ...(opts.headers || {}) },
-    cache: 'no-store'
-  });
+  const res = await fetch(url, { ...opts, headers: { 'Authorization': 'Bearer ' + globalToken, 'Accept': 'application/vnd.github+json', ...(opts.headers || {}) }, cache: 'no-store' });
   if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
   return res.json();
-}
+};
 
-async function gistPull() {
-  const gist = await gistFetch(gistUrl() + '?_=' + Date.now());
-  const file = gist.files && gist.files[GIST_FILENAME];
+app.gistPull = async () => {
+  const gist = await app.gistFetch('https://api.github.com/gists/' + globalGistId + '?_=' + Date.now());
+  const file = gist.files && gist.files['cakes-data.json'];
   if (!file) return [];
   let content = file.content;
-  if (file.truncated && file.raw_url) {
-    const r = await fetch(file.raw_url, { cache: 'no-store' });
-    content = await r.text();
-  }
+  if (file.truncated && file.raw_url) { const r = await fetch(file.raw_url); content = await r.text(); }
   try { return JSON.parse(content || '[]'); } catch(_) { return []; }
-}
+};
 
-async function gistPush(orders) {
-  await gistFetch(gistUrl(), {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(orders, null, 2) } } })
+app.gistPush = async (orders) => {
+  await app.gistFetch('https://api.github.com/gists/' + globalGistId, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ files: { 'cakes-data.json': { content: JSON.stringify(orders, null, 2) } } })
   });
-}
+};
 
-async function syncOnce({ pushAfter = true } = {}) {
-  if (!isSyncConfigured() || syncing) return;
-  if (!navigator.onLine) { setSyncState('error', '📴 оффлайн'); return; }
-
-  syncing = true;
-  setSyncState('syncing');
+app.syncOnce = async () => {
+  if (!globalGistId || !globalToken || syncing) return;
+  if (!navigator.onLine) { app.setSyncState('err', '📴 оффлайн'); return; }
+  syncing = true; app.setSyncState('warn');
   try {
-    const cloudRaw = await gistPull();
-    const localRaw = await getAll();
-    
+    const cloud = await app.gistPull();
+    const local = await app.getAll();
     const map = new Map();
-    for (const o of cloudRaw) map.set(o.id, o);
-    for (const o of localRaw) {
+    for (const o of cloud) map.set(o.id, o);
+    for (const o of local) {
       const existing = map.get(o.id);
       if (!existing) { map.set(o.id, o); continue; }
-      const lu = o.updated || '', cu = existing.updated || '';
-      if (lu > cu) map.set(o.id, o);
-      else if (lu === cu && o.deleted && !existing.deleted) map.set(o.id, o);
+      if ((o.updated || '') > (existing.updated || '')) map.set(o.id, o);
     }
-    const mergedRaw = [...map.values()];
-
-    const localMap = new Map(localRaw.map(o => [o.id, o]));
-    let localChanged = false;
+    const merged = [...map.values()];
     
-    for (const o of mergedRaw) {
-      if (o.deleted) {
-        if (localMap.has(o.id)) { await del(o.id); localChanged = true; }
-      } else {
-        const l = localMap.get(o.id);
-        if (!l || JSON.stringify(l) !== JSON.stringify(o)) { await put(o); localChanged = true; }
-      }
+    const localMap = new Map(local.map(o => [o.id, o]));
+    let changed = false;
+    for (const o of merged) {
+      if (o.deleted) { if (localMap.has(o.id)) { await app.del(o.id); changed = true; } }
+      else if (!localMap.has(o.id) || JSON.stringify(localMap.get(o.id)) !== JSON.stringify(o)) { await app.put(o); changed = true; }
     }
+    for (const o of local) { if (!map.has(o.id)) { await app.del(o.id); changed = true; } }
+    if (changed) await app.refresh();
     
-    const mergedIds = new Set(mergedRaw.map(o => o.id));
-    for (const o of localRaw) {
-      if (!mergedIds.has(o.id)) { await del(o.id); localChanged = true; }
-    }
-
-    if (localChanged) await refresh();
-
-    const cloudStr = JSON.stringify([...cloudRaw].sort((a,b)=>a.id.localeCompare(b.id)));
-    const mergedStr = JSON.stringify([...mergedRaw].sort((a,b)=>a.id.localeCompare(b.id)));
+    const cloudStr = JSON.stringify([...cloud].sort((a,b)=>a.id.localeCompare(b.id)));
+    const mergedStr = JSON.stringify([...merged].sort((a,b)=>a.id.localeCompare(b.id)));
+    if (cloudStr !== mergedStr) await app.gistPush(merged);
     
-    if (pushAfter && cloudStr !== mergedStr) await gistPush(mergedRaw);
-    setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
+    app.setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
   } catch (e) {
-    setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
-  } finally {
-    syncing = false;
-    if (pendingPush) { pendingPush = false; schedulePush(); }
-  }
-}
+    app.setSyncState('err', '⚠️ ' + (e.message || 'ошибка'));
+  } finally { syncing = false; }
+};
 
-function schedulePush() {
-  if (!isSyncConfigured()) return;
+app.schedulePush = () => {
+  if (!globalGistId || !globalToken) return;
   if (syncing) { pendingPush = true; return; }
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(async () => {
-    if (!navigator.onLine) { setSyncState('error', '📴 оффлайн'); return; }
-    if (syncing) { pendingPush = true; return; }
-    syncing = true;
-    setSyncState('syncing');
-    try {
-      const cloudRaw = await gistPull();
-      const localRaw = await getAll();
-      const map = new Map();
-      for (const o of cloudRaw) map.set(o.id, o);
-      for (const o of localRaw) {
-        const existing = map.get(o.id);
-        if (!existing) { map.set(o.id, o); continue; }
-        const lu = o.updated || '', cu = existing.updated || '';
-        if (lu > cu) map.set(o.id, o);
-        else if (lu === cu && o.deleted && !existing.deleted) map.set(o.id, o);
-      }
-      const mergedRaw = [...map.values()];
-      await gistPush(mergedRaw);
-      const localMap = new Map(localRaw.map(o => [o.id, o]));
-      let localChanged = false;
-      for (const o of mergedRaw) {
-        if (o.deleted) { if (localMap.has(o.id)) { await del(o.id); localChanged = true; } }
-        else {
-          const l = localMap.get(o.id);
-          if (!l || JSON.stringify(l) !== JSON.stringify(o)) { await put(o); localChanged = true; }
-        }
-      }
-      if (localChanged) await refresh();
-      setSyncState('ok', '✅ ' + new Date().toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}));
-    } catch (e) {
-      setSyncState('error', '⚠️ ' + (e.message || 'ошибка'));
-    } finally {
-      syncing = false;
-      if (pendingPush) { pendingPush = false; schedulePush(); }
-    }
-  }, SYNC_DEBOUNCE_MS);
-}
+  pushTimer = setTimeout(() => { app.syncOnce(); }, 2000);
+};
 
-function startPolling() {
-  clearInterval(pollTimer);
-  if (!isSyncConfigured()) return;
-  pollTimer = setInterval(() => { if (!syncing) syncOnce(); }, SYNC_POLL_MS);
-}
+// --- Интерфейс ---
+app.manualSync = async () => {
+  if (!globalGistId || !globalToken) { app.openSettings(); return; }
+  await app.syncOnce();
+  app.toast('Синхронизация: ' + (syncState === 'ok' ? 'успешно' : 'ошибка'));
+};
 
-async function manualSync() {
-  if (!isSyncConfigured()) { openSettings(); return; }
-  await syncOnce();
-  toast('Синхронизация: ' + (syncState === 'ok' ? 'успешно' : 'ошибка'));
-}
-
-function openSettings() {
+app.openSettings = () => {
   document.getElementById('sGist').value = globalGistId;
   document.getElementById('sToken').value = globalToken;
-  document.getElementById('settingsActions').style.display = isSyncConfigured() ? 'flex' : 'none';
   document.getElementById('settingsDlg').showModal();
-}
-function closeSettings() { document.getElementById('settingsDlg').close(); }
+};
+app.closeSettings = () => document.getElementById('settingsDlg').close();
+app.saveSettings = async () => {
+  globalGistId = document.getElementById('sGist').value.trim();
+  globalToken = document.getElementById('sToken').value.trim();
+  localStorage.setItem('cakes_gist_id', globalGistId); localStorage.setItem('cakes_gh_token', globalToken);
+  await app.setMeta('cakes_gist_id', globalGistId); await app.setMeta('cakes_gh_token', globalToken);
+  app.closeSettings();
+  app.setSyncState('warn');
+  await app.syncOnce();
+  app.toast('Настройки сохранены');
+};
 
-async function saveSettings() {
-  const gist = document.getElementById('sGist').value.trim();
-  const token = document.getElementById('sToken').value.trim();
-  if (!gist || !token) { toast('Заполните оба поля'); return; }
-  globalGistId = gist; globalToken = token;
-  localStorage.setItem('cakes_gist_id', gist); localStorage.setItem('cakes_gh_token', token);
-  await setMeta('cakes_gist_id', gist); await setMeta('cakes_gh_token', token);
-  closeSettings();
-  setSyncState('syncing');
-  await syncOnce();
-  startPolling();
-  toast(syncState === 'ok' ? 'Синхронизация включена' : 'Проверьте данные');
-}
-
-async function disconnectSync() {
-  if (!confirm('Отключить синхронизацию? Данные останутся локально.')) return;
-  globalGistId = ''; globalToken = '';
-  localStorage.removeItem('cakes_gist_id'); localStorage.removeItem('cakes_gh_token');
-  await delMeta('cakes_gist_id'); await delMeta('cakes_gh_token');
-  clearInterval(pollTimer); clearTimeout(pushTimer);
-  setSyncState('off');
-  closeSettings();
-  toast('Синхронизация отключена');
-}
-
-function openNotificationHelp() { document.getElementById('notifyDlg').showModal(); }
-
-function render() {
-  const activeCache = cache.filter(o => !o.deleted);
-  const q = document.getElementById('search').value.toLowerCase().trim();
-  const list = document.getElementById('list');
-  
-  let items = [...activeCache].sort((a,b) => {
-    const aDone = ['done','cancel'].includes(a.status);
-    const bDone = ['done','cancel'].includes(b.status);
-    if (aDone !== bDone) return aDone ? 1 : -1;
-    return (a.delivery || '').localeCompare(b.delivery || '');
-  });
-
-  if (q) {
-    items = items.filter(o =>
-      (o.name||'').toLowerCase().includes(q) || (o.address||'').toLowerCase().includes(q) ||
-      (o.filling||'').toLowerCase().includes(q) || (o.phone||'').toLowerCase().includes(q)
-    );
-  }
-
-  document.getElementById('count').textContent = activeCache.filter(o => !['done','cancel'].includes(o.status)).length;
-
-  if (!items.length) {
-    list.innerHTML = '<div class="empty"><div class="empty-icon">🎂</div><div>Пока нет заказов.<br>Нажмите «Новый заказ»</div></div>';
-    return;
-  }
-
-  list.innerHTML = items.map(o => `
-    <div class="card">
-      <h3>
-        <span>${esc(o.name)}</span>
-        <span class="status ${STATUS_CLASS[o.status] || 's-new'}">${STATUS_LABEL[o.status] || '—'}</span>
-      </h3>
-      ${o.phone ? `<div class="row">📞 ${esc(o.phone)}</div>` : ''}
-      <div class="row">🎨 <b>Начинка:</b> ${esc(o.filling || '—')}</div>
-      <div class="row">📅 <b>Доставка:</b> ${fmtDate(o.delivery)}</div>
-      <div class="row">📍 <b>Адрес:</b> ${esc(o.address || '—')}</div>
-      ${o.price ? `<div class="row">💰 <b>Цена:</b> ${esc(o.price)} ₽</div>` : ''}
-      
-      <div class="actions">
-        <button class="sec" onclick="openForm('${o.id}')">✏️ Изменить</button>
-        <button class="sec" onclick="cycleStatus('${o.id}')">🔄 Статус</button>
-        <button class="danger" onclick="removeOrder('${o.id}')">🗑</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function openForm(id) {
+app.openForm = (id) => {
   editId = id || null;
   document.getElementById('dlgTitle').textContent = id ? 'Редактирование' : 'Новый заказ';
   const o = id ? cache.find(x => x.id === id) : null;
-
   document.getElementById('fName').value = o?.name || '';
   document.getElementById('fPhone').value = o?.phone || '';
   document.getElementById('fFilling').value = o?.filling || '';
-  document.getElementById('fDelivery').value = o?.delivery || defaultDateTime();
+  document.getElementById('fDelivery').value = o?.delivery || new Date(Date.now()+86400000).toISOString().slice(0,16);
   document.getElementById('fAddress').value = o?.address || '';
   document.getElementById('fStatus').value = o?.status || 'new';
   document.getElementById('fPrice').value = o?.price || '';
-
   document.getElementById('dlg').showModal();
-}
-function closeForm() { document.getElementById('dlg').close(); editId = null; }
+};
+app.closeForm = () => document.getElementById('dlg').close();
 
-document.getElementById('form').addEventListener('submit', async e => {
+document.getElementById('orderForm').addEventListener('submit', async e => {
   e.preventDefault();
   const order = {
     id: editId || (Date.now() + '-' + Math.random().toString(36).slice(2,8)),
@@ -589,96 +295,76 @@ document.getElementById('form').addEventListener('submit', async e => {
     updated: new Date().toISOString(),
   };
   if (!order.name) return;
-  await put(order);
-  closeForm();
-  await refresh();
-  schedulePush();
-  toast(editId ? 'Обновлено' : 'Заказ добавлен');
+  await app.put(order);
+  app.closeForm();
+  await app.refresh();
+  app.schedulePush();
+  app.toast(editId ? 'Обновлено' : 'Добавлено');
 });
 
-async function cycleStatus(id) {
+app.cycleStatus = async (id) => {
   const seq = ['new','progress','ready','done'];
   const o = cache.find(x => x.id === id);
   if (!o) return;
-  const i = seq.indexOf(o.status);
-  o.status = i === -1 || i === seq.length-1 ? 'new' : seq[i+1];
+  o.status = seq[(seq.indexOf(o.status) + 1) % seq.length];
   o.updated = new Date().toISOString();
-  await put(o);
-  await refresh();
-  schedulePush();
-  toast(STATUS_LABEL[o.status]);
-}
+  await app.put(o);
+  await app.refresh();
+  app.schedulePush();
+};
 
-async function removeOrder(id) {
+app.removeOrder = async (id) => {
   if (!confirm('Удалить заказ?')) return;
   const o = cache.find(x => x.id === id);
-  if (o) {
-    o.deleted = true;
-    o.updated = new Date().toISOString();
-    await put(o);
-  }
-  await refresh();
-  schedulePush();
-  toast('Удалён');
-}
+  if (o) { o.deleted = true; o.updated = new Date().toISOString(); await app.put(o); }
+  await app.refresh();
+  app.schedulePush();
+};
 
-function exportData() {
-  const activeData = cache.filter(o => !o.deleted);
-  if (!activeData.length) return toast('Нет данных');
-  const blob = new Blob([JSON.stringify(activeData, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'cakes-backup-' + new Date().toISOString().slice(0,10) + '.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast('Файл сохранён');
-}
+app.exportData = () => {
+  const data = cache.filter(o => !o.deleted);
+  if (!data.length) return app.toast('Нет данных');
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'backup.json'; a.click();
+  app.toast('Файл сохранён');
+};
 
-function importData(e) {
-  const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = async ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (!Array.isArray(data)) throw new Error('bad format');
-      if (!confirm(`Импортировать ${data.length} заказов? Совпадающие id будут заменены.`)) return;
-      for (const o of data) {
-        if (!o.id) o.id = Date.now() + '-' + Math.random().toString(36).slice(2,8);
-        if (!o.updated) o.updated = new Date().toISOString();
-        o.deleted = false;
-        await put(o);
-      }
-      await refresh();
-      schedulePush();
-      toast('Импортировано: ' + data.length);
-    } catch(err) { alert('Ошибка чтения файла: ' + err.message); }
-    e.target.value = '';
-  };
-  r.readAsText(f);
-}
+app.openNotificationHelp = () => document.getElementById('notifyDlg').showModal();
 
-async function refresh() { cache = await getAll(); render(); }
+// Рендер
+const STATUS_LABEL = { new:'Новый', progress:'В работе', ready:'Готов', done:'Доставлен', cancel:'Отменён' };
+app.refresh = async () => {
+  cache = await app.getAll();
+  const active = cache.filter(o => !o.deleted).sort((a,b) => (a.delivery||'').localeCompare(b.delivery||''));
+  document.getElementById('count').textContent = active.filter(o => !['done','cancel'].includes(o.status)).length;
+  
+  const q = document.getElementById('search').value.toLowerCase();
+  const list = active.filter(o => o.name.toLowerCase().includes(q) || (o.address||'').toLowerCase().includes(q));
+  
+  document.getElementById('list').innerHTML = list.length ? list.map(o => `
+    <div class="card">
+      <h3><span>${app.esc(o.name)}</span><span class="status s-${o.status}">${STATUS_LABEL[o.status]}</span></h3>
+      <div class="row">🎨 ${app.esc(o.filling || '—')}</div>
+      <div class="row">📅 ${o.delivery ? new Date(o.delivery).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—'}</div>
+      <div class="row">📍 ${app.esc(o.address || '—')}</div>
+      <div class="actions">
+        <button class="sec" onclick="app.openForm('${o.id}')">✏️ Изменить</button>
+        <button class="sec" onclick="app.cycleStatus('${o.id}')">🔄 Статус</button>
+        <button class="danger" onclick="app.removeOrder('${o.id}')">🗑</button>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">Заказов нет</div>';
+};
 
+// Запуск
 (async () => {
-  await openDB();
-  await loadSettings();
-  await refresh();
-
-  document.getElementById('search').addEventListener('input', render);
-
-  if (isSyncConfigured()) {
-    setSyncState('syncing');
-    await syncOnce();
-    startPolling();
-  } else {
-    setSyncState('off');
-  }
-
-  window.addEventListener('online', () => { if (isSyncConfigured()) { toast('Сеть восстановлена'); syncOnce(); } });
-  window.addEventListener('offline', () => { if (isSyncConfigured()) setSyncState('error', '📴 оффлайн'); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && isSyncConfigured()) syncOnce();
-  });
+  await app.openDB();
+  globalGistId = localStorage.getItem('cakes_gist_id') || '';
+  globalToken = localStorage.getItem('cakes_gh_token') || '';
+  await app.refresh();
+  if (globalGistId && globalToken) app.syncOnce();
+  document.getElementById('search').addEventListener('input', app.refresh);
+  setInterval(() => { if (globalGistId && globalToken && !syncing) app.syncOnce(); }, 30000);
 })();
 </script>
 </body>
